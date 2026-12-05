@@ -1,0 +1,11 @@
+[      0s] device=mps  eval images=500  attack images=200  models=['resnet50', 'convnext_t', 'swin_t', 'vit_b16']
+[     28s] clean resnet50: 84.6%
+[     55s] clean convnext_t: 85.0%
+[     89s] clean swin_t: 82.6%
+[    140s] clean vit_b16: 89.4%
+[    367s] corruption gaussian_noise s=1: resnet50=79.8%  convnext_t=83.8%  swin_t=79.4%  vit_b16=87.8%
+[    483s] corruption gaussian_noise s=2: resnet50=69.0%  convnext_t=79.4%  swin_t=77.2%  vit_b16=84.8%
+[    591s] corruption gaussian_noise s=3: resnet50=52.6%  convnext_t=68.4%  swin_t=67.0%  vit_b16=76.8%
+[    702s] corruption gaussian_noise s=4: resnet50=32.4%  convnext_t=48.4%  swin_t=50.6%  vit_b16=66.4%
+[    820s] corruption gaussian_noise s=5: resnet50=8.2%  convnext_t=17.6%  swin_t=22.6%  vit_b16=46.8%
+[    930s] corruption gaussian_blur s=1: resnet50=82.6%  convnext_t=81.8%  swin_t=79.4%  vit_b16=85.2%

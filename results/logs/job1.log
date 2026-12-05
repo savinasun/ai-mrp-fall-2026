@@ -1,0 +1,17 @@
+[      0s] device=mps  eval images=500  attack images=200  models=['resnet50', 'convnext_t', 'swin_t', 'vit_b16']
+[      4s] whitebox resnet50: already done, skipping
+[     42s] whitebox convnext_t FGSM eps=0.1/255: acc 75.0%
+[     66s] whitebox convnext_t FGSM eps=0.25/255: acc 60.0%
+[    104s] whitebox convnext_t FGSM eps=0.5/255: acc 49.0%
+[    132s] whitebox convnext_t FGSM eps=1/255: acc 41.5%
+[    157s] whitebox convnext_t FGSM eps=2/255: acc 38.5%
+[    283s] whitebox convnext_t PGD eps=0.1/255: acc 74.5%
+[    418s] whitebox convnext_t PGD eps=0.25/255: acc 48.0%
+[    603s] whitebox convnext_t PGD eps=0.5/255: acc 22.5%
+[    703s] whitebox convnext_t PGD eps=1/255: acc 4.5%
+[    765s] whitebox convnext_t PGD eps=2/255: acc 0.0%
+[    782s] whitebox swin_t FGSM eps=0.1/255: acc 68.5%
+[    796s] whitebox swin_t FGSM eps=0.25/255: acc 49.0%
+[    809s] whitebox swin_t FGSM eps=0.5/255: acc 40.0%
+[    823s] whitebox swin_t FGSM eps=1/255: acc 34.5%
+[    838s] whitebox swin_t FGSM eps=2/255: acc 31.0%
