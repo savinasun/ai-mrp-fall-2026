@@ -45,7 +45,7 @@ def line(ax, xs, ys, m, label=True):
 
 def legend_below(fig, ax, ncol=4):
     h, l = ax.get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=ncol, bbox_to_anchor=(0.5, -0.06), handlelength=2.2,
+    fig.legend(h, l, loc="upper center", ncol=ncol, bbox_to_anchor=(0.5, 0.0), handlelength=2.2,
                fontsize=10.5, labelcolor=INK)
 
 
@@ -194,7 +194,7 @@ def fig_adversarial(eps=1 / 255):
               ((delta / (2 * eps) + 0.5).clamp(0, 1), f"perturbation, ε = 1/255\n(amplified ×{0.5 / eps:.0f} to be visible)"),
               (xa[0], f"clean + perturbation\nConvNeXt-T: {cats[ps]} {'✓' if ps == yi.item() else '✗'}\n"
                       f"Swin-T: {cats[pt]} {'✓' if pt == yi.item() else '✗'}")]
-    fig, axes = plt.subplots(1, 3, figsize=(7.6, 3.3))
+    fig, axes = plt.subplots(1, 3, figsize=(8.4, 3.3), gridspec_kw={"wspace": 0.12})
     for ax, (img, t) in zip(axes, panels):
         ax.imshow(img.permute(1, 2, 0).numpy())
         ax.set_title(t, fontsize=9.5, fontweight="normal", loc="left", linespacing=1.4)

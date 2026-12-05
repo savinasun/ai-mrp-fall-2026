@@ -1,0 +1,171 @@
+{
+  "a": "convnext_t",
+  "b": "swin_t",
+  "n_boot": 10000,
+  "tests": [
+    {
+      "test": "white-box FGSM eps=0.5/255",
+      "n": 200,
+      "acc_convnext_t": 0.49,
+      "acc_swin_t": 0.4,
+      "diff": 0.08999999999999997,
+      "ci95": [
+        0.03999999999999998,
+        0.14500000000000002
+      ],
+      "mcnemar_p": 0.001430906355381012
+    },
+    {
+      "test": "white-box PGD eps=0.25/255",
+      "n": 200,
+      "acc_convnext_t": 0.48,
+      "acc_swin_t": 0.315,
+      "diff": 0.16499999999999998,
+      "ci95": [
+        0.10000000000000003,
+        0.23000000000000004
+      ],
+      "mcnemar_p": 1.0709118214435875e-06
+    },
+    {
+      "test": "white-box PGD eps=0.5/255",
+      "n": 200,
+      "acc_convnext_t": 0.23,
+      "acc_swin_t": 0.13,
+      "diff": 0.1,
+      "ci95": [
+        0.044999999999999984,
+        0.15500000000000003
+      ],
+      "mcnemar_p": 0.0008213953115046024
+    },
+    {
+      "test": "transfer PGD@8: convnext_t->swin_t vs swin_t->convnext_t",
+      "n": 159,
+      "acc_convnext_t": 0.5408805031446541,
+      "acc_swin_t": 0.2138364779874214,
+      "diff": 0.3270440251572327,
+      "ci95": [
+        0.24528301886792453,
+        0.40880503144654085
+      ],
+      "mcnemar_p": 9.084503982403902e-13,
+      "note": "accuracies here are attack success rates on images both models classify correctly"
+    },
+    {
+      "test": "transfer MI-FGSM@8: convnext_t->swin_t vs swin_t->convnext_t",
+      "n": 159,
+      "acc_convnext_t": 0.6729559748427673,
+      "acc_swin_t": 0.4528301886792453,
+      "diff": 0.22012578616352196,
+      "ci95": [
+        0.15094339622641506,
+        0.2955974842767295
+      ],
+      "mcnemar_p": 3.1081526685738936e-08,
+      "note": "accuracies here are attack success rates on images both models classify correctly"
+    },
+    {
+      "test": "corruption gaussian_noise (mean s1-5)",
+      "n": 500,
+      "acc_convnext_t": 0.5952000000000001,
+      "acc_swin_t": 0.5932,
+      "diff": 0.002000000000000113,
+      "ci95": [
+        -0.01839999999999986,
+        0.02319999999999989
+      ]
+    },
+    {
+      "test": "corruption gaussian_blur (mean s1-5)",
+      "n": 500,
+      "acc_convnext_t": 0.5312,
+      "acc_swin_t": 0.4636,
+      "diff": 0.0676,
+      "ci95": [
+        0.05240000000000006,
+        0.08279999999999993
+      ]
+    },
+    {
+      "test": "corruption contrast (mean s1-5)",
+      "n": 500,
+      "acc_convnext_t": 0.7408,
+      "acc_swin_t": 0.7787999999999999,
+      "diff": -0.03799999999999992,
+      "ci95": [
+        -0.06040000000000012,
+        -0.014400000000000076
+      ]
+    },
+    {
+      "test": "corruption jpeg (mean s1-5)",
+      "n": 500,
+      "acc_convnext_t": 0.724,
+      "acc_swin_t": 0.632,
+      "diff": 0.09199999999999997,
+      "ci95": [
+        0.06719999999999993,
+        0.11720000000000008
+      ]
+    },
+    {
+      "test": "corruption pixelate (mean s1-5)",
+      "n": 500,
+      "acc_convnext_t": 0.4208,
+      "acc_swin_t": 0.32280000000000003,
+      "diff": 0.09799999999999998,
+      "ci95": [
+        0.07999999999999996,
+        0.1164
+      ]
+    },
+    {
+      "test": "all 5 corruptions (mean of 25)",
+      "n": 500,
+      "acc_convnext_t": 0.6023999999999999,
+      "acc_swin_t": 0.5580799999999999,
+      "diff": 0.044320000000000026,
+      "ci95": [
+        0.03280000000000005,
+        0.05584
+      ]
+    },
+    {
+      "test": "PatchDrop 75%",
+      "n": 500,
+      "acc_convnext_t": 0.536,
+      "acc_swin_t": 0.614,
+      "diff": -0.07799999999999996,
+      "ci95": [
+        -0.11599999999999999,
+        -0.041999999999999926
+      ],
+      "mcnemar_p": 6.467045262218053e-05
+    },
+    {
+      "test": "patch shuffle 14x14",
+      "n": 500,
+      "acc_convnext_t": 0.314,
+      "acc_swin_t": 0.354,
+      "diff": -0.03999999999999998,
+      "ci95": [
+        -0.07799999999999996,
+        -0.0040000000000000036
+      ],
+      "mcnemar_p": 0.04459752462791594
+    },
+    {
+      "test": "clean",
+      "n": 500,
+      "acc_convnext_t": 0.85,
+      "acc_swin_t": 0.826,
+      "diff": 0.02400000000000002,
+      "ci95": [
+        0.0039499999999999405,
+        0.04600000000000004
+      ],
+      "mcnemar_p": 0.050102459732443094
+    }
+  ]
+}

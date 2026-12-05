@@ -89,3 +89,5 @@ tr.hl td { background: #fbfcfe; }
 
 .refs li { font-size: 13.2px; line-height: 1.38; margin-bottom: 4px; }
 .refs { columns: 2; column-gap: 36px; padding-left: 18px; }
+.tldr .stat { margin-bottom: 14px; }
+.tldr .stat .big { font-size: 34px; display: block; margin-bottom: 2px; }

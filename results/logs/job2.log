@@ -1,4 +1,0 @@
-[      0s] device=mps  eval images=500  attack images=200  models=['resnet50', 'convnext_t', 'swin_t', 'vit_b16']
-[      4s] corruption gaussian_noise: already done, skipping
-[    106s] corruption gaussian_blur s=1: resnet50=82.6%  convnext_t=81.8%  swin_t=79.4%  vit_b16=85.2%
-[    542s] corruption gaussian_blur s=2: resnet50=73.6%  convnext_t=72.4%  swin_t=65.4%  vit_b16=76.2%

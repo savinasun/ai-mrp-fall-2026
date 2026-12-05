@@ -1,0 +1,89 @@
+[      0s] device=cuda  eval images=500  attack images=200  models=['resnet50', 'convnext_t', 'swin_t', 'vit_b16']
+[      3s] clean resnet50: 84.6%
+[      4s] clean convnext_t: 85.0%
+[      4s] clean swin_t: 82.6%
+[      5s] clean vit_b16: 89.4%
+[      5s] whitebox resnet50 FGSM eps=0.1/255: acc 71.5%
+[      6s] whitebox resnet50 FGSM eps=0.25/255: acc 63.0%
+[      6s] whitebox resnet50 FGSM eps=0.5/255: acc 53.5%
+[      7s] whitebox resnet50 FGSM eps=1/255: acc 46.0%
+[      7s] whitebox resnet50 FGSM eps=2/255: acc 44.5%
+[      9s] whitebox resnet50 PGD eps=0.1/255: acc 68.0%
+[     12s] whitebox resnet50 PGD eps=0.25/255: acc 46.5%
+[     14s] whitebox resnet50 PGD eps=0.5/255: acc 33.0%
+[     16s] whitebox resnet50 PGD eps=1/255: acc 15.0%
+[     18s] whitebox resnet50 PGD eps=2/255: acc 5.0%
+[     21s] whitebox convnext_t FGSM eps=0.1/255: acc 75.0%
+[     21s] whitebox convnext_t FGSM eps=0.25/255: acc 60.0%
+[     22s] whitebox convnext_t FGSM eps=0.5/255: acc 49.0%
+[     22s] whitebox convnext_t FGSM eps=1/255: acc 41.5%
+[     23s] whitebox convnext_t FGSM eps=2/255: acc 38.5%
+[     25s] whitebox convnext_t PGD eps=0.1/255: acc 74.5%
+[     28s] whitebox convnext_t PGD eps=0.25/255: acc 48.0%
+[     30s] whitebox convnext_t PGD eps=0.5/255: acc 23.0%
+[     32s] whitebox convnext_t PGD eps=1/255: acc 4.5%
+[     34s] whitebox convnext_t PGD eps=2/255: acc 0.0%
+[     35s] whitebox swin_t FGSM eps=0.1/255: acc 68.5%
+[     35s] whitebox swin_t FGSM eps=0.25/255: acc 49.0%
+[     36s] whitebox swin_t FGSM eps=0.5/255: acc 40.0%
+[     36s] whitebox swin_t FGSM eps=1/255: acc 34.5%
+[     37s] whitebox swin_t FGSM eps=2/255: acc 31.0%
+[     40s] whitebox swin_t PGD eps=0.1/255: acc 65.5%
+[     44s] whitebox swin_t PGD eps=0.25/255: acc 31.5%
+[     47s] whitebox swin_t PGD eps=0.5/255: acc 13.0%
+[     50s] whitebox swin_t PGD eps=1/255: acc 2.0%
+[     52s] whitebox swin_t PGD eps=2/255: acc 0.0%
+[     54s] whitebox vit_b16 FGSM eps=0.1/255: acc 81.5%
+[     55s] whitebox vit_b16 FGSM eps=0.25/255: acc 74.5%
+[     56s] whitebox vit_b16 FGSM eps=0.5/255: acc 64.0%
+[     57s] whitebox vit_b16 FGSM eps=1/255: acc 54.0%
+[     58s] whitebox vit_b16 FGSM eps=2/255: acc 44.5%
+[     67s] whitebox vit_b16 PGD eps=0.1/255: acc 81.0%
+[     76s] whitebox vit_b16 PGD eps=0.25/255: acc 69.5%
+[     85s] whitebox vit_b16 PGD eps=0.5/255: acc 44.5%
+[     94s] whitebox vit_b16 PGD eps=1/255: acc 26.0%
+[    103s] whitebox vit_b16 PGD eps=2/255: acc 10.5%
+[    106s] transfer PGD@8 from resnet50: resnet50=97%  convnext_t=10%  swin_t=10%  vit_b16=4%
+[    109s] transfer PGD@8 from convnext_t: resnet50=28%  convnext_t=100%  swin_t=55%  vit_b16=5%
+[    113s] transfer PGD@8 from swin_t: resnet50=9%  convnext_t=24%  swin_t=100%  vit_b16=6%
+[    122s] transfer PGD@8 from vit_b16: resnet50=14%  convnext_t=16%  swin_t=33%  vit_b16=99%
+[    125s] transfer MI-FGSM@8 from resnet50: resnet50=99%  convnext_t=18%  swin_t=19%  vit_b16=6%
+[    128s] transfer MI-FGSM@8 from convnext_t: resnet50=47%  convnext_t=100%  swin_t=69%  vit_b16=13%
+[    132s] transfer MI-FGSM@8 from swin_t: resnet50=19%  convnext_t=47%  swin_t=100%  vit_b16=15%
+[    141s] transfer MI-FGSM@8 from vit_b16: resnet50=24%  convnext_t=32%  swin_t=45%  vit_b16=99%
+[    145s] corruption gaussian_noise s=1: resnet50=80.0%  convnext_t=83.8%  swin_t=79.4%  vit_b16=87.8%
+[    147s] corruption gaussian_noise s=2: resnet50=69.0%  convnext_t=79.4%  swin_t=77.2%  vit_b16=84.8%
+[    149s] corruption gaussian_noise s=3: resnet50=52.6%  convnext_t=68.4%  swin_t=67.0%  vit_b16=76.8%
+[    151s] corruption gaussian_noise s=4: resnet50=32.4%  convnext_t=48.4%  swin_t=50.4%  vit_b16=66.4%
+[    153s] corruption gaussian_noise s=5: resnet50=8.2%  convnext_t=17.6%  swin_t=22.6%  vit_b16=46.8%
+[    154s] corruption gaussian_blur s=1: resnet50=82.6%  convnext_t=81.8%  swin_t=79.4%  vit_b16=85.2%
+[    156s] corruption gaussian_blur s=2: resnet50=73.4%  convnext_t=72.4%  swin_t=65.4%  vit_b16=76.2%
+[    158s] corruption gaussian_blur s=3: resnet50=58.8%  convnext_t=57.0%  swin_t=45.2%  vit_b16=67.2%
+[    161s] corruption gaussian_blur s=4: resnet50=40.8%  convnext_t=38.2%  swin_t=28.8%  vit_b16=55.6%
+[    163s] corruption gaussian_blur s=5: resnet50=14.8%  convnext_t=16.2%  swin_t=13.0%  vit_b16=30.6%
+[    165s] corruption contrast s=1: resnet50=85.0%  convnext_t=84.6%  swin_t=81.6%  vit_b16=88.2%
+[    167s] corruption contrast s=2: resnet50=85.2%  convnext_t=84.4%  swin_t=81.0%  vit_b16=87.0%
+[    169s] corruption contrast s=3: resnet50=84.8%  convnext_t=83.0%  swin_t=79.4%  vit_b16=84.2%
+[    170s] corruption contrast s=4: resnet50=82.0%  convnext_t=68.6%  swin_t=76.4%  vit_b16=71.8%
+[    172s] corruption contrast s=5: resnet50=77.8%  convnext_t=49.8%  swin_t=71.0%  vit_b16=36.0%
+[    176s] corruption jpeg s=1: resnet50=74.6%  convnext_t=80.0%  swin_t=74.2%  vit_b16=84.0%
+[    179s] corruption jpeg s=2: resnet50=72.8%  convnext_t=77.6%  swin_t=69.8%  vit_b16=82.4%
+[    183s] corruption jpeg s=3: resnet50=70.8%  convnext_t=75.2%  swin_t=64.8%  vit_b16=79.6%
+[    186s] corruption jpeg s=4: resnet50=65.6%  convnext_t=68.8%  swin_t=58.4%  vit_b16=73.6%
+[    189s] corruption jpeg s=5: resnet50=56.4%  convnext_t=60.4%  swin_t=48.8%  vit_b16=62.8%
+[    191s] corruption pixelate s=1: resnet50=69.6%  convnext_t=69.4%  swin_t=65.0%  vit_b16=87.2%
+[    198s] corruption pixelate s=2: resnet50=52.6%  convnext_t=59.0%  swin_t=36.6%  vit_b16=85.2%
+[    201s] corruption pixelate s=3: resnet50=40.4%  convnext_t=46.8%  swin_t=40.2%  vit_b16=79.6%
+[    204s] corruption pixelate s=4: resnet50=18.6%  convnext_t=26.6%  swin_t=18.4%  vit_b16=63.4%
+[    208s] corruption pixelate s=5: resnet50=13.0%  convnext_t=8.6%  swin_t=1.2%  vit_b16=43.4%
+[    210s] patch drop 0.0: resnet50=84.6%  convnext_t=85.0%  swin_t=82.6%  vit_b16=89.4%
+[    211s] patch drop 0.1: resnet50=83.6%  convnext_t=84.0%  swin_t=82.4%  vit_b16=88.8%
+[    213s] patch drop 0.25: resnet50=82.4%  convnext_t=81.6%  swin_t=80.0%  vit_b16=86.2%
+[    215s] patch drop 0.5: resnet50=70.4%  convnext_t=75.2%  swin_t=75.0%  vit_b16=75.8%
+[    217s] patch drop 0.75: resnet50=47.0%  convnext_t=53.6%  swin_t=61.4%  vit_b16=53.6%
+[    218s] shuffle 1x1: resnet50=84.6%  convnext_t=85.0%  swin_t=82.6%  vit_b16=89.4%
+[    220s] shuffle 2x2: resnet50=80.6%  convnext_t=78.8%  swin_t=79.6%  vit_b16=85.8%
+[    222s] shuffle 4x4: resnet50=69.6%  convnext_t=72.6%  swin_t=73.8%  vit_b16=79.2%
+[    225s] shuffle 8x8: resnet50=48.2%  convnext_t=56.0%  swin_t=53.6%  vit_b16=57.6%
+[    226s] shuffle 14x14: resnet50=15.6%  convnext_t=31.4%  swin_t=35.4%  vit_b16=34.4%
+[    226s] done

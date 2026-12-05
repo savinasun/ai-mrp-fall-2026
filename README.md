@@ -26,7 +26,38 @@ Images: a seeded, class-balanced subset of the [Imagenette](https://github.com/f
 validation split (10 ImageNet classes, images from the ImageNet val set). A prediction is correct
 only if the 1000-way argmax is the true ImageNet class.
 
-<!--RESULTS-->
+## Results
+
+**Short answer: no blanket winner.** With size and training recipe matched, the Transformer (Swin-T)
+is *less* robust than the CNN (ConvNeXt-T) to adversarial attacks and to most common corruptions,
+and *more* robust to heavy occlusion. ViT-B/16 is the most robust model in most tests, but it has 4× the
+FLOPs and a different recipe, so that is not a clean architecture effect.
+
+Matched pair, with paired significance tests (`src/significance.py`: exact McNemar + paired bootstrap, 10k resamples):
+
+| Test | n | ConvNeXt-T | Swin-T | Δ (pp) | 95% CI | McNemar p | More robust |
+|---|---|---|---|---|---|---|---|
+| Clean | 500 | 85.0% | 82.6% | +2.4 | [+0.4, +4.6] | 0.05 | (borderline) |
+| FGSM, ε = 0.5/255 | 200 | 49.0% | 40.0% | +9.0 | [+4.0, +14.5] | 0.001 | CNN |
+| PGD-10, ε = 0.25/255 | 200 | 48.0% | 31.5% | +16.5 | [+10.0, +23.0] | 1e-6 | CNN |
+| PGD-10, ε = 0.5/255 | 200 | 23.0% | 13.0% | +10.0 | [+4.5, +15.5] | 8e-4 | CNN |
+| 5 corruptions × 5 severities (mean) | 500 | 60.2% | 55.8% | +4.4 | [+3.3, +5.6] | – | CNN |
+| contrast only (mean s1–5) | 500 | 74.1% | 77.9% | −3.8 | [−6.0, −1.4] | – | Transformer |
+| PatchDrop 75% | 500 | 53.6% | 61.4% | −7.8 | [−11.6, −4.2] | 7e-5 | Transformer |
+| Patch shuffle 14×14 | 500 | 31.4% | 35.4% | −4.0 | [−7.8, −0.4] | 0.045 | Transformer (weak) |
+
+Black-box transfer (PGD-10, ε = 8/255) follows the training recipe rather than the CNN/Transformer line:
+ConvNeXt-T → Swin-T succeeds on 55% of images, ConvNeXt-T → ResNet-50 on 28%, Swin-T → ConvNeXt-T on 24%,
+and ViT-B/16 is almost immune to transfers from any source (4–6%).
+
+All numbers: [results/summary.md](results/summary.md). Figures:
+
+![white-box](figures/whitebox.png)
+![transfer](figures/transfer.png)
+![corruptions](figures/corruptions.png)
+![occlusion](figures/occlusion.png)
+
+The full pipeline (all 5 stages) runs in under 4 minutes on one NVIDIA RTX 5080; logs are in `results/logs/`.
 
 ## Reproduce
 
@@ -35,8 +66,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 mkdir -p data
 curl -L https://s3.amazonaws.com/fast-ai-imageclas/imagenette2-320.tgz | tar -xz -C data
 .venv/bin/python src/run_experiments.py      # all stages; or e.g. --stage whitebox
+.venv/bin/python src/significance.py         # paired tests, ConvNeXt-T vs Swin-T -> results/significance.json
 .venv/bin/python src/make_figures.py         # figures/*.png and results/summary.md
-deck/build_pdf.sh                            # slides -> MRP_CNN_vs_ViT_robustness.pdf (needs Google Chrome)
+deck/build_pdf.sh                            # slides -> MRP_CNN_vs_ViT_robustness.pdf (needs Chrome/Chromium; or set CHROME=...)
 ```
 
 Runs on CUDA, Apple MPS or CPU (picked automatically). Notes:
@@ -57,6 +89,7 @@ src/models.py           the 4 torchvision checkpoints, normalisation inside the 
 src/attacks.py          FGSM / PGD / MI-FGSM (adapted from my MNIST adversarial-attack homework)
 src/corruptions.py      ImageNet-C style corruptions, PatchDrop, patch shuffle
 src/run_experiments.py  all stages -> results/*.json (logs in results/logs/)
+src/significance.py     paired McNemar + bootstrap tests for the matched pair
 src/make_figures.py     figures/*.png and results/summary.md
 deck/                   slides (HTML + CSS) and the PDF build script
 ```
