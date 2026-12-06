@@ -1,0 +1,26 @@
+  check convnext_t FGSM@0.5: 0.252 vs results/coco/whitebox.json 0.252
+  check swin_t FGSM@0.5: 0.261 vs results/coco/whitebox.json 0.261
+white-box FGSM eps=0.5/255         convnext_t= 25.2%  swin_t= 26.1%  diff= -0.9pp  CI=[-3.5, +1.7]  p=0.64
+  same start: white-box FGSM eps=0.5/255 convnext_t= 40.2%  swin_t= 41.6%  diff= -1.4pp  CI=[-5.6, +2.8]  p=0.63
+  check convnext_t PGD@0.25: 0.196 vs results/coco/whitebox.json 0.196
+  check swin_t PGD@0.25: 0.137 vs results/coco/whitebox.json 0.137
+white-box PGD eps=0.25/255         convnext_t= 19.6%  swin_t= 13.7%  diff= +5.9pp  CI=[+3.3, +8.7]  p=4.2e-05
+  same start: white-box PGD eps=0.25/255 convnext_t= 31.5%  swin_t= 22.0%  diff= +9.4pp  CI=[+5.2, +14.0]  p=4.2e-05
+  check convnext_t PGD@0.5: 0.085 vs results/coco/whitebox.json 0.085
+  check swin_t PGD@0.5: 0.039 vs results/coco/whitebox.json 0.039
+white-box PGD eps=0.5/255          convnext_t=  8.5%  swin_t=  3.9%  diff= +4.6pp  CI=[+2.4, +7.0]  p=0.0001
+  same start: white-box PGD eps=0.5/255 convnext_t= 13.6%  swin_t=  6.3%  diff= +7.3pp  CI=[+3.8, +10.8]  p=0.0001
+transfer PGD@8: convnext_t->swin_t vs swin_t->convnext_t convnext_t= 61.5%  swin_t= 35.0%  diff=+26.6pp  CI=[+20.6, +32.5]  p=1.2e-16
+transfer MI-FGSM@8: convnext_t->swin_t vs swin_t->convnext_t convnext_t= 72.0%  swin_t= 55.2%  diff=+16.8pp  CI=[+11.2, +22.4]  p=1.4e-08
+corruption gaussian_noise (mean s1-5) convnext_t= 44.1%  swin_t= 45.5%  diff= -1.3pp  CI=[-2.7, +0.1]
+corruption gaussian_blur (mean s1-5) convnext_t= 39.4%  swin_t= 33.1%  diff= +6.3pp  CI=[+5.0, +7.5]
+corruption contrast (mean s1-5)    convnext_t= 52.7%  swin_t= 59.3%  diff= -6.5pp  CI=[-8.2, -4.9]
+corruption jpeg (mean s1-5)        convnext_t= 48.7%  swin_t= 43.2%  diff= +5.5pp  CI=[+4.0, +7.0]
+corruption pixelate (mean s1-5)    convnext_t= 30.1%  swin_t= 21.7%  diff= +8.3pp  CI=[+7.0, +9.6]
+all 5 corruptions (mean of 25)     convnext_t= 43.0%  swin_t= 40.6%  diff= +2.4pp  CI=[+1.6, +3.2]
+  same start: all 5 corruptions    convnext_t= 64.4%  swin_t= 60.6%  diff= +3.8pp  CI=[+2.8, +4.8]
+PatchDrop 75%                      convnext_t= 46.9%  swin_t= 53.5%  diff= -6.6pp  CI=[-9.1, -4.1]  p=2.5e-07
+  same start: PatchDrop 75%        convnext_t= 69.6%  swin_t= 80.1%  diff=-10.5pp  CI=[-13.9, -7.0]  p=3.4e-09
+patch shuffle 14x14                convnext_t= 28.3%  swin_t= 36.1%  diff= -7.8pp  CI=[-10.3, -5.5]  p=3.6e-10
+  same start: patch shuffle 14x14  convnext_t= 43.5%  swin_t= 55.5%  diff=-12.0pp  CI=[-15.6, -8.2]  p=4e-10
+clean                              convnext_t= 63.6%  swin_t= 64.5%  diff= -1.0pp  CI=[-3.0, +1.0]  p=0.4

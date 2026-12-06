@@ -10,12 +10,15 @@ ImageNet classes that are WordNet hyponyms of the category (e.g. COCO "dog" -> a
 breeds), with a few hand fixes (domestic cats only, no minivan under truck, the six train-like
 classes, "tusker" under elephant, "notebook" under laptop). The sets do not overlap.
 
-Scoring. Each model's 1000 ImageNet probabilities are summed within each category's set; all
-ImageNet classes outside every set form one extra "other" bucket. A crop counts as correct if
-its own category gets the largest summed probability (beating every other category and
-"other"). `PooledHead` turns this into a (23 + 1)-way classifier whose outputs are
-log-probabilities, so the same cross-entropy attacks, predict() and significance code apply
-unchanged.
+Scoring. Same rule as for Imagenette: a crop counts as correct if the model's top-1 ImageNet
+class (1000-way argmax) is in the crop's category set. `PooledHead` implements this as a
+(23 + 1)-way classifier: each category's score is the maximum logit over its ImageNet classes, and
+one extra "other" score is the maximum over every class outside all sets. Its argmax is exactly
+the category of the 1000-way top-1, and cross-entropy on these scores is the loss the attacks
+maximise, so attacks, predict() and the significance code apply unchanged.
+(Summing probabilities per category instead was tried and rejected: the 760-class "other" bucket
+then wins for any model with a flat softmax, e.g. ResNet-50 at 27% clean, so it measured
+confidence rather than accuracy.)
 
 Crops. Ground-truth boxes, not crowd, both sides >= 64 px. A square of side 1.2 x the longer box
 side around the box centre (shifted to stay inside the photo, and capped at the photo's shorter
@@ -69,7 +72,7 @@ CONTEXT = 1.2
 
 
 class PooledHead(nn.Module):
-    """ImageNet model -> log-probabilities over the COCO categories plus one "other" bucket."""
+    """ImageNet model -> one score per COCO category plus "other": the max logit in each group."""
 
     def __init__(self, model):
         super().__init__()
@@ -78,13 +81,13 @@ class PooledHead(nn.Module):
         group = torch.full((1000,), k, dtype=torch.long)  # default: "other"
         for j, name in enumerate(NAMES):
             group[CATEGORIES[name]] = j
-        onehot = torch.zeros(1000, k + 1)
-        onehot[torch.arange(1000), group] = 1.0
-        self.register_buffer("mask_log", torch.log(onehot))  # 0 inside the group, -inf outside
+        mask = torch.full((1000, k + 1), float("-inf"))
+        mask[torch.arange(1000), group] = 0.0
+        self.register_buffer("mask", mask)  # 0 inside the group, -inf outside
 
     def forward(self, x):
-        logp = torch.log_softmax(self.model(x), dim=1)                    # [B, 1000]
-        return torch.logsumexp(logp.unsqueeze(2) + self.mask_log, dim=1)  # [B, K+1]
+        logits = self.model(x)                                         # [B, 1000]
+        return (logits.unsqueeze(2) + self.mask).amax(dim=1)           # [B, K+1]
 
 
 def _square_crop(img, box):

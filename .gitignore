@@ -1,5 +1,6 @@
 data/
 results/adv/
+results/coco/adv/
 __pycache__/
 *.pyc
 .DS_Store

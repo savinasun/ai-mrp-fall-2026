@@ -43,6 +43,7 @@
       <ul class="small">
         <li>The <b>CNN</b> is more robust to attacks and most corruptions.</li>
         <li>The <b>Transformer</b> is more robust to heavy occlusion.</li>
+        <li>The same pattern holds on cluttered <b>COCO</b> scenes.</li>
         <li>Choose a backbone by <b>threat model</b>, not by "CNN vs Transformer".</li>
       </ul>
     </div>
@@ -111,7 +112,7 @@
 <!-- 5 · Approach: dataset ------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Approach · Dataset</div>
-  <h1>All results come from one dataset: Imagenette val</h1>
+  <h1>Main dataset: Imagenette val, re-checked on COCO</h1>
   <div class="dsgrid">
     <div><img src="../figures/dataset/n01440764.jpg" alt="tench"><div class="dslabel">tench<br><span class="muted">class 0</span></div></div>
     <div><img src="../figures/dataset/n02102040.jpg" alt="English springer"><div class="dslabel">English springer<br><span class="muted">class 217</span></div></div>
@@ -139,6 +140,7 @@
         <tr><th>Test</th><th class="num">Images</th></tr>
         <tr><td>Clean, corruptions, occlusion</td><td class="num">500</td></tr>
         <tr><td>White-box and transfer attacks</td><td class="num">200</td></tr>
+        <tr><td><b>Replication:</b> COCO object crops (slide 11)</td><td class="num">1,150 / 460</td></tr>
       </table>
       <p class="tiny" style="margin-top:10px">Why not all 50k ImageNet val images? Attacks were the compute budget. Paired tests on the same images are enough to detect the larger gaps.</p>
     </div>
@@ -240,7 +242,49 @@
   <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>10</span></div>
 </section>
 
-<!-- 11 · Discussion ----------------------------------------------------------------------- -->
+<!-- 11 · Results: COCO replication ---------------------------------------------------- -->
+<section class="slide">
+  <div class="kicker">Results · Second dataset · COCO</div>
+  <h1>On cluttered COCO scenes, the same pattern holds</h1>
+  <div class="dsgrid">
+    <div><img src="../figures/coco/samples/bird.jpg" alt="bird"><div class="dslabel">bird</div></div>
+    <div><img src="../figures/coco/samples/dog.jpg" alt="dog"><div class="dslabel">dog</div></div>
+    <div><img src="../figures/coco/samples/bus.jpg" alt="bus"><div class="dslabel">bus</div></div>
+    <div><img src="../figures/coco/samples/bottle.jpg" alt="bottle"><div class="dslabel">bottle</div></div>
+    <div><img src="../figures/coco/samples/banana.jpg" alt="banana"><div class="dslabel">banana</div></div>
+    <div><img src="../figures/coco/samples/laptop.jpg" alt="laptop"><div class="dslabel">laptop</div></div>
+    <div><img src="../figures/coco/samples/keyboard.jpg" alt="keyboard"><div class="dslabel">keyboard</div></div>
+    <div><img src="../figures/coco/samples/clock.jpg" alt="clock"><div class="dslabel">clock</div></div>
+    <div><img src="../figures/coco/samples/teddy_bear.jpg" alt="teddy bear"><div class="dslabel">teddy bear</div></div>
+    <div><img src="../figures/coco/samples/refrigerator.jpg" alt="refrigerator"><div class="dslabel">refrigerator</div></div>
+  </div>
+  <div class="cols c-6-4" style="gap:28px; margin-top:14px">
+    <div>
+      <table style="font-size:14px">
+        <tr><th>ConvNeXt-T − Swin-T (pp)</th><th class="num">Imagenette</th><th class="num">COCO</th><th>Holds?</th></tr>
+        <tr><td>Clean</td><td class="num">+2.4</td><td class="num">−1.0</td><td class="muted">tie on COCO</td></tr>
+        <tr><td>PGD-10, ε = 0.25/255</td><td class="num">+16.5</td><td class="num">+5.9</td><td class="win">yes · CNN</td></tr>
+        <tr><td>PGD-10, ε = 0.5/255</td><td class="num">+10.0</td><td class="num">+4.6</td><td class="win">yes · CNN</td></tr>
+        <tr><td>FGSM, ε = 0.5/255</td><td class="num">+9.0</td><td class="num">−0.9</td><td class="lose">no · tie</td></tr>
+        <tr><td>Corruptions, all 25</td><td class="num">+4.4</td><td class="num">+2.4</td><td class="win">yes · CNN</td></tr>
+        <tr><td>&nbsp;&nbsp;· contrast only</td><td class="num">−3.8</td><td class="num">−6.5</td><td class="win">yes · TF</td></tr>
+        <tr><td>PatchDrop 75%</td><td class="num">−7.8</td><td class="num">−6.6</td><td class="win">yes · TF</td></tr>
+        <tr><td>Patch shuffle 14×14</td><td class="num">−4.0</td><td class="num">−7.8</td><td class="win">yes · TF</td></tr>
+      </table>
+    </div>
+    <div class="small">
+      <ul>
+        <li><b>1,150 object crops</b> (23 categories × 50; 460 for attacks) cut from COCO val2017 with their boxes.</li>
+        <li>Scored like Imagenette: correct if the top-1 ImageNet class belongs to the category (e.g. any of 118 dog breeds).</li>
+        <li>Transfer is one-way again: ConvNeXt-T → Swin-T <b>64%</b>, Swin-T → ConvNeXt-T <b>39%</b>.</li>
+      </ul>
+      <div class="takeaway" style="margin-top:12px; font-size:15.5px">7 of 8 matched-pair results replicate. Clean accuracy is now level (64% vs 65%), so the gaps are not a head start.</div>
+    </div>
+  </div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>11</span></div>
+</section>
+
+<!-- 12 · Discussion ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Discussion</div>
   <h1>How this fits the literature, and its limits</h1>
@@ -258,16 +302,16 @@
       <h3>Limitations</h3>
       <ul>
         <li><b>One small pair:</b> larger ConvNeXt / Swin models may differ.</li>
-        <li><b>Small, easy data:</b> 10 classes, 200 / 500 images; only the larger gaps are conclusive.</li>
+        <li><b>Small data:</b> 200–1,150 images per test; COCO adds clutter and 23 classes, but only the larger gaps are conclusive.</li>
         <li><b>No adversarial training:</b> Bai et al. find it closes the gap.</li>
         <li><b>Moderate attacks and corruptions:</b> PGD-10 (no AutoAttack), 5 of 15 ImageNet-C types.</li>
       </ul>
     </div>
   </div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>11</span></div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>12</span></div>
 </section>
 
-<!-- 12 · Conclusion ----------------------------------------------------------------------- -->
+<!-- 13 · Conclusion ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Conclusion</div>
   <h1>Robustness depends on the shift, not on "CNN vs Transformer"</h1>
@@ -288,15 +332,16 @@
   <div class="takeaway">
     <b>For practitioners:</b> "use a Transformer, it's more robust" is not a safe rule. Pick the backbone by the expected
     threat. Scale and training recipe moved the numbers more than the architecture did.
+    The pattern held on a second dataset, COCO object crops.
   </div>
   <p class="small" style="margin-top:18px"><b>Next steps:</b> larger matched pairs, AutoAttack, full ImageNet-C, adversarially trained models.</p>
   <div class="card" style="margin-top:22px; flex:none">
-    <p class="small"><b>Code:</b> <a href="https://github.com/savinasun/ai-mrp-fall-2026">github.com/savinasun/ai-mrp-fall-2026</a>. One command per step (<code>run_experiments.py</code> → <code>make_figures.py</code> → <code>build_pdf.sh</code>); the full pipeline runs in <b>under 4 minutes</b> on one RTX 5080 GPU.</p>
+    <p class="small"><b>Code:</b> <a href="https://github.com/savinasun/ai-mrp-fall-2026">github.com/savinasun/ai-mrp-fall-2026</a>. One command per step (<code>run_experiments.py</code> → <code>make_figures.py</code> → <code>build_pdf.sh</code>); on one RTX 5080 GPU the full pipeline takes <b>under 4 minutes</b> for Imagenette and about 8 for COCO (<code>--dataset coco</code>).</p>
   </div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>12</span></div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>13</span></div>
 </section>
 
-<!-- 13 · References ----------------------------------------------------------------------- -->
+<!-- 14 · References ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">References</div>
   <h1>References and links</h1>
@@ -322,7 +367,7 @@
     <li>Models: torchvision pretrained weights. <a href="https://pytorch.org/vision/stable/models.html">pytorch.org/vision/stable/models.html</a></li>
     <li>ImageNet-C reference code. <a href="https://github.com/hendrycks/robustness">github.com/hendrycks/robustness</a></li>
   </ol>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>13</span></div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>14</span></div>
 </section>
 
 </body>

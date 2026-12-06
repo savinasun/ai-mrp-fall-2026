@@ -211,7 +211,7 @@ def summary_md():
     """All numbers behind the figures, as markdown tables (results/summary.md)."""
     L = ["# Results summary", ""]
     c = load("clean")
-    L += [f"## Clean top-1 ({'pooled COCO-category' if RES.endswith('coco') else '1000-way'}), n = {c[ORDER[0]]['n']} images", "",
+    L += [f"## Clean top-1 ({'top-1 class in the COCO category' if RES.endswith('coco') else '1000-way'}), n = {c[ORDER[0]]['n']} images", "",
           "| model | family | params (M) | GFLOPs | ImageNet top-1 (torchvision) | top-1 on our subset |",
           "|---|---|---|---|---|---|"]
     for m in ORDER:

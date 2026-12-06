@@ -59,6 +59,29 @@ All numbers: [results/summary.md](results/summary.md). Figures:
 
 The full pipeline (all 5 stages) runs in under 4 minutes on one NVIDIA RTX 5080; logs are in `results/logs/`.
 
+### Second dataset: COCO object crops
+
+The same tests re-run on 1,150 object crops (23 categories × 50; the first 20 per category, 460,
+for attacks) cut from COCO val2017 with their ground-truth boxes: cluttered everyday scenes rather
+than centred photos. The classifiers are not retrained. Each COCO category maps to the ImageNet
+classes under it in WordNet (e.g. dog → 118 breeds), and a crop is correct if the 1000-way top-1
+class is in its category's set, the same rule as for Imagenette. See [src/coco.py](src/coco.py).
+
+| ConvNeXt-T − Swin-T (pp) | Imagenette | COCO | 95% CI (COCO) | Holds? |
+|---|---|---|---|---|
+| Clean | +2.4 | −1.0 | [−3.0, +1.0] | tie on COCO |
+| PGD-10, ε = 0.25/255 | +16.5 | +5.9 | [+3.3, +8.7] | yes, CNN |
+| PGD-10, ε = 0.5/255 | +10.0 | +4.6 | [+2.4, +7.0] | yes, CNN |
+| FGSM, ε = 0.5/255 | +9.0 | −0.9 | [−3.5, +1.7] | no, tie |
+| 5 corruptions × 5 severities (mean) | +4.4 | +2.4 | [+1.6, +3.2] | yes, CNN |
+| contrast only | −3.8 | −6.5 | [−8.2, −4.9] | yes, Transformer |
+| PatchDrop 75% | −7.8 | −6.6 | [−9.1, −4.1] | yes, Transformer |
+| Patch shuffle 14×14 | −4.0 | −7.8 | [−10.3, −5.5] | yes, Transformer |
+
+Transfer (PGD-10, ε = 8/255) is one-way again: ConvNeXt-T → Swin-T 64%, Swin-T → ConvNeXt-T 39%.
+All numbers: [results/coco/summary.md](results/coco/summary.md), figures in `figures/coco/`;
+the run takes about 8 minutes on the same GPU.
+
 ## Reproduce
 
 ```bash
@@ -68,6 +91,11 @@ curl -L https://s3.amazonaws.com/fast-ai-imageclas/imagenette2-320.tgz | tar -xz
 .venv/bin/python src/run_experiments.py      # all stages; or e.g. --stage whitebox
 .venv/bin/python src/significance.py         # paired tests, ConvNeXt-T vs Swin-T -> results/significance.json
 .venv/bin/python src/make_figures.py         # figures/*.png and results/summary.md
+# COCO replication (needs data/coco/val2017/ and data/coco/annotations/instances_val2017.json):
+#   curl -L http://images.cocodataset.org/zips/val2017.zip and .../annotations/annotations_trainval2017.zip
+.venv/bin/python src/run_experiments.py --dataset coco   # -> results/coco/
+.venv/bin/python src/significance.py --dataset coco
+.venv/bin/python src/make_figures.py --dataset coco      # -> figures/coco/, results/coco/summary.md
 deck/build_pdf.sh                            # slides -> MRP_CNN_vs_ViT_robustness.pdf (needs Chrome/Chromium; or set CHROME=...)
 ```
 
@@ -85,6 +113,7 @@ Runs on CUDA, Apple MPS or CPU (picked automatically). Notes:
 
 ```
 src/data.py             Imagenette val subset -> ImageNet labels, shared 224x224 crop
+src/coco.py             COCO val2017 object crops, COCO -> ImageNet label mapping
 src/models.py           the 4 torchvision checkpoints, normalisation inside the model
 src/attacks.py          FGSM / PGD / MI-FGSM (adapted from my MNIST adversarial-attack homework)
 src/corruptions.py      ImageNet-C style corruptions, PatchDrop, patch shuffle
