@@ -9,6 +9,7 @@ Stages (each can be run alone with --stage):
 
 Example:
     PYTORCH_ENABLE_MPS_FALLBACK=1 python src/run_experiments.py --per-class 50
+    python src/run_experiments.py --dataset coco      # COCO object crops -> results/coco/
 """
 import argparse
 import json
@@ -19,6 +20,7 @@ import torch
 
 from attacks import run_attack
 from corruptions import CORRUPTIONS, SEVERITIES, patch_drop, patch_shuffle
+from coco import PooledHead, load_coco_set
 from data import load_eval_set, to_float
 from models import ORDER, build, info, pick_device, predict
 
@@ -26,6 +28,7 @@ WB_EPS = [0.1, 0.25, 0.5, 1, 2]        # in units of 1/255
 TRANSFER = [("PGD", 8), ("MI-FGSM", 8)]  # (attack, eps in units of 1/255)
 DROP = [0.0, 0.1, 0.25, 0.5, 0.75]
 GRIDS = [1, 2, 4, 8, 14]
+RESULTS = "results"  # results/coco for --dataset coco
 
 
 def acc(pred, y):
@@ -33,14 +36,14 @@ def acc(pred, y):
 
 
 def save(name, obj):
-    os.makedirs("results", exist_ok=True)
-    with open(os.path.join("results", f"{name}.json"), "w") as f:
+    os.makedirs(RESULTS, exist_ok=True)
+    with open(os.path.join(RESULTS, f"{name}.json"), "w") as f:
         json.dump(obj, f, indent=2)
 
 
 def resume(name, fresh):
     """Return the saved results/<name>.json if it exists (to skip finished work), else `fresh`."""
-    path = os.path.join("results", f"{name}.json")
+    path = os.path.join(RESULTS, f"{name}.json")
     if os.path.exists(path):
         with open(path) as f:
             return json.load(f)
@@ -61,7 +64,7 @@ def stage_clean(models, x, y, t0):
 
 def stage_whitebox(models, x, y, t0, steps):
     out = resume("whitebox", {"eps_255": WB_EPS, "steps": steps, "n": len(y), "models": {}})
-    os.makedirs("results/adv", exist_ok=True)
+    os.makedirs(f"{RESULTS}/adv", exist_ok=True)
     for m, model in models.items():
         if len(out["models"].get(m, {}).get("PGD", [])) == len(WB_EPS):
             log(f"whitebox {m}: already done, skipping", t0)
@@ -77,7 +80,7 @@ def stage_whitebox(models, x, y, t0, steps):
                              "asr": (clean & ~ok).sum().item() / max(1, clean.sum().item()),
                              "linf_255": (xa - x).abs().max().item() * 255})
                 if a == "PGD" and e == 1:
-                    torch.save(xa[:40].clone(), f"results/adv/{m}_pgd_eps1.pt")
+                    torch.save(xa[:40].clone(), f"{RESULTS}/adv/{m}_pgd_eps1.pt")
                 log(f"whitebox {m} {a} eps={e}/255: acc {r[a][-1]['acc'] * 100:.1f}%", t0)
         save("whitebox", out)
 
@@ -139,7 +142,8 @@ def stage_occlusion(models, x, y, t0):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--data", default="data/imagenette2-320")
+    p.add_argument("--dataset", choices=["imagenette", "coco"], default="imagenette")
+    p.add_argument("--data", default=None, help="default: data/imagenette2-320 or data/coco")
     p.add_argument("--per-class", type=int, default=50)
     p.add_argument("--attack-per-class", type=int, default=20,
                    help="attacks are expensive: use the first k images per class for them")
@@ -152,13 +156,20 @@ def main():
 
     t0 = time.time()
     dev = pick_device(args.device)
-    xu8, y, _ = load_eval_set(args.data, args.per_class)
+    global RESULTS
+    if args.dataset == "coco":
+        RESULTS = "results/coco"
+        xu8, y, _ = load_coco_set(args.data or "data/coco", args.per_class)
+    else:
+        xu8, y, _ = load_eval_set(args.data or "data/imagenette2-320", args.per_class)
     x = to_float(xu8)
     k = args.attack_per_class
     sub = torch.cat([torch.nonzero(y == c).flatten()[:k] for c in y.unique(sorted=False)]).sort().values
     xa_, ya_ = x[sub], y[sub]
-    log(f"device={dev}  eval images={len(y)}  attack images={len(ya_)}  models={args.models}", t0)
+    log(f"dataset={args.dataset}  device={dev}  eval images={len(y)}  attack images={len(ya_)}  models={args.models}", t0)
     models = {m: build(m, dev) for m in args.models}
+    if args.dataset == "coco":  # score as COCO categories (+ "other"), see coco.py
+        models = {m: PooledHead(md).to(dev).eval() for m, md in models.items()}
 
     for s in args.stage:
         if s == "clean":

@@ -33,8 +33,11 @@ plt.rcParams.update({
 })
 
 
+RES, FIG = "results", "figures"  # results/coco, figures/coco for --dataset coco
+
+
 def load(name):
-    with open(f"results/{name}.json") as f:
+    with open(f"{RES}/{name}.json") as f:
         return json.load(f)
 
 
@@ -71,7 +74,7 @@ def fig_whitebox():
         pct_axis(ax)
     axes[0].set_ylabel("top-1 accuracy")
     legend_below(fig, axes[0])
-    fig.savefig("figures/whitebox.png")
+    fig.savefig(f"{FIG}/whitebox.png")
     plt.close(fig)
 
 
@@ -102,7 +105,7 @@ def fig_transfer():
         a, e = key.split("@")
         ax.set_title(f"{a}-{r['steps']}, ε = {e}/255", loc="left")
     np.atleast_1d(axes)[0].set_ylabel("source model (gradients)")
-    fig.savefig("figures/transfer.png")
+    fig.savefig(f"{FIG}/transfer.png")
     plt.close(fig)
     return out
 
@@ -123,7 +126,7 @@ def fig_corruptions():
         pct_axis(ax)
     axes[0].set_ylabel("top-1 accuracy")
     legend_below(fig, axes[0])
-    fig.savefig("figures/corruptions.png")
+    fig.savefig(f"{FIG}/corruptions.png")
     plt.close(fig)
 
 
@@ -143,7 +146,7 @@ def fig_occlusion():
         pct_axis(ax)
     axes[0].set_ylabel("top-1 accuracy")
     legend_below(fig, axes[0])
-    fig.savefig("figures/occlusion.png")
+    fig.savefig(f"{FIG}/occlusion.png")
     plt.close(fig)
 
 
@@ -208,14 +211,14 @@ def summary_md():
     """All numbers behind the figures, as markdown tables (results/summary.md)."""
     L = ["# Results summary", ""]
     c = load("clean")
-    L += [f"## Clean top-1 (1000-way), n = {c[ORDER[0]]['n']} images", "",
+    L += [f"## Clean top-1 ({'pooled COCO-category' if RES.endswith('coco') else '1000-way'}), n = {c[ORDER[0]]['n']} images", "",
           "| model | family | params (M) | GFLOPs | ImageNet top-1 (torchvision) | top-1 on our subset |",
           "|---|---|---|---|---|---|"]
     for m in ORDER:
         d = c[m]
         L.append(f"| {d['display']} | {d['family']} | {d['params_M']} | {d['gflops']} | "
                  f"{d['imagenet_top1']:.1f}% | {d['clean_acc'] * 100:.1f}% |")
-    if os.path.exists("results/whitebox.json"):
+    if os.path.exists(f"{RES}/whitebox.json"):
         w = load("whitebox")
         L += ["", f"## White-box accuracy under attack, n = {w['n']} (PGD: {w['steps']} steps)", "",
               "| model | attack | clean | " + " | ".join(f"ε={e}/255" for e in w["eps_255"]) + " |",
@@ -225,7 +228,7 @@ def summary_md():
                 d = w["models"][m]
                 L.append(f"| {NAME[m]} | {a} | {d['clean_acc'] * 100:.1f}% | "
                          + " | ".join(f"{p['acc'] * 100:.1f}%" for p in d[a]) + " |")
-    if os.path.exists("results/transfer.json"):
+    if os.path.exists(f"{RES}/transfer.json"):
         t = load("transfer")
         for key in t["configs"]:
             L += ["", f"## Transfer ASR, {key}/255 (rows = source, cols = target), n = {t['n']}", "",
@@ -234,7 +237,7 @@ def summary_md():
             for s in ORDER:
                 L.append(f"| {NAME[s]} | " + " | ".join(
                     f"{t['pairs'][key][s][g]['asr'] * 100:.1f}%" for g in ORDER) + " |")
-    if os.path.exists("results/corruptions.json"):
+    if os.path.exists(f"{RES}/corruptions.json"):
         r = load("corruptions")
         L += ["", f"## Corruptions: top-1 at severity 1..5, n = {r['n']}", "",
               "| corruption | model | clean | s1 | s2 | s3 | s4 | s5 | mean s1-5 |", "|---|---|---|---|---|---|---|---|---|"]
@@ -247,7 +250,7 @@ def summary_md():
         for m in ORDER:
             mc = np.mean([np.mean(r["corruptions"][cn][m]) for cn in r["corruptions"]])
             L.append(f"| {NAME[m]} | {mc * 100:.1f}% | {mc / r['clean'][m] * 100:.1f}% |")
-    if os.path.exists("results/occlusion.json"):
+    if os.path.exists(f"{RES}/occlusion.json"):
         o = load("occlusion")
         L += ["", f"## PatchDrop (share of 16x16 patches blacked out), n = {o['n']}", "",
               "| model | " + " | ".join(f"{f * 100:.0f}%" for f in o["drop"]) + " |",
@@ -258,14 +261,23 @@ def summary_md():
               "| model | " + " | ".join(f"{g}x{g}" for g in o["grids"]) + " |", "|---|" + "---|" * len(o["grids"])]
         for m in ORDER:
             L.append(f"| {NAME[m]} | " + " | ".join(f"{a * 100:.1f}%" for a in o["shuffle"][m]) + " |")
-    with open("results/summary.md", "w") as f:
+    with open(f"{RES}/summary.md", "w") as f:
         f.write("\n".join(L) + "\n")
 
 
 def main():
-    os.makedirs("figures", exist_ok=True)
+    global RES, FIG
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", choices=["imagenette", "coco"], default="imagenette")
+    args = ap.parse_args()
+    figs = [fig_whitebox, fig_transfer, fig_corruptions, fig_occlusion, fig_examples, fig_adversarial]
+    if args.dataset == "coco":  # the example figures are drawn from Imagenette images only
+        RES, FIG = "results/coco", "figures/coco"
+        figs = [fig_whitebox, fig_transfer, fig_corruptions, fig_occlusion]
+    os.makedirs(FIG, exist_ok=True)
     summary_md()
-    for f in [fig_whitebox, fig_transfer, fig_corruptions, fig_occlusion, fig_examples, fig_adversarial]:
+    for f in figs:
         try:
             f()
             print("ok", f.__name__)

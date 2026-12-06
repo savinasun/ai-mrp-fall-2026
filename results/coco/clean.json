@@ -1,0 +1,50 @@
+{
+  "resnet50": {
+    "name": "resnet50",
+    "display": "ResNet-50",
+    "family": "CNN",
+    "torchvision": "resnet50",
+    "weights": "ResNet50_Weights.IMAGENET1K_V2",
+    "params_M": 25.6,
+    "gflops": 4.09,
+    "imagenet_top1": 80.858,
+    "n": 1150,
+    "clean_acc": 0.2652173936367035
+  },
+  "convnext_t": {
+    "name": "convnext_t",
+    "display": "ConvNeXt-T",
+    "family": "CNN",
+    "torchvision": "convnext_tiny",
+    "weights": "ConvNeXt_Tiny_Weights.IMAGENET1K_V1",
+    "params_M": 28.6,
+    "gflops": 4.46,
+    "imagenet_top1": 82.52,
+    "n": 1150,
+    "clean_acc": 0.5165217518806458
+  },
+  "swin_t": {
+    "name": "swin_t",
+    "display": "Swin-T",
+    "family": "Transformer",
+    "torchvision": "swin_t",
+    "weights": "Swin_T_Weights.IMAGENET1K_V1",
+    "params_M": 28.3,
+    "gflops": 4.49,
+    "imagenet_top1": 81.474,
+    "n": 1150,
+    "clean_acc": 0.5886956453323364
+  },
+  "vit_b16": {
+    "name": "vit_b16",
+    "display": "ViT-B/16",
+    "family": "Transformer",
+    "torchvision": "vit_b_16",
+    "weights": "ViT_B_16_Weights.IMAGENET1K_V1",
+    "params_M": 86.6,
+    "gflops": 17.56,
+    "imagenet_top1": 81.072,
+    "n": 1150,
+    "clean_acc": 0.5713043212890625
+  }
+}

@@ -9,7 +9,9 @@ Recomputes per-image correctness with the same seeds as run_experiments.py, chec
 results/*.json and writes results/significance.json.
 
     python src/significance.py
+    python src/significance.py --dataset coco   # -> results/coco/significance.json
 """
+import argparse
 import json
 import math
 
@@ -18,6 +20,7 @@ import torch
 
 from attacks import run_attack
 from corruptions import CORRUPTIONS, SEVERITIES, patch_drop, patch_shuffle
+from coco import PooledHead, load_coco_set
 from data import load_eval_set, to_float
 from models import build, pick_device, predict
 
@@ -58,24 +61,35 @@ def compare(name, a_ok, b_ok):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", choices=["imagenette", "coco"], default="imagenette")
+    args = ap.parse_args()
+    res_dir = "results/coco" if args.dataset == "coco" else "results"
     dev = pick_device()
-    xu8, y, _ = load_eval_set("data/imagenette2-320", 50)
+    if args.dataset == "coco":
+        xu8, y, _ = load_coco_set("data/coco", 50)
+    else:
+        xu8, y, _ = load_eval_set("data/imagenette2-320", 50)
     x = to_float(xu8)
     sub = torch.cat([torch.nonzero(y == c).flatten()[:20] for c in y.unique(sorted=False)]).sort().values
     xa, ya = x[sub], y[sub]
     models = {m: build(m, dev) for m in [A, B]}
+    if args.dataset == "coco":
+        models = {m: PooledHead(md).to(dev).eval() for m, md in models.items()}
     ok = lambda m, xx, yy: (predict(models[m], xx) == yy).numpy()  # noqa: E731
     out = []
 
-    wb = json.load(open("results/whitebox.json"))
+    wb = json.load(open(f"{res_dir}/whitebox.json"))
     for atk, eps in [("FGSM", 0.5), ("PGD", 0.25), ("PGD", 0.5)]:
         res = {}
         for m in models:
             kw = {} if atk == "FGSM" else {"steps": 10, "early_stop": True}
             res[m] = ok(m, run_attack(atk, models[m], xa, ya, eps / 255, **kw), ya)
             ref = next(p["acc"] for p in wb["models"][m][atk] if p["eps_255"] == eps)
-            print(f"  check {m} {atk}@{eps}: {res[m].mean():.3f} vs results/whitebox.json {ref:.3f}")
+            print(f"  check {m} {atk}@{eps}: {res[m].mean():.3f} vs {res_dir}/whitebox.json {ref:.3f}")
         out.append(compare(f"white-box {atk} eps={eps}/255", res[A], res[B]))
+        both = ok(A, xa, ya) & ok(B, xa, ya)  # no head start: only images both get right when clean
+        out.append(compare(f"  same start: white-box {atk} eps={eps}/255", res[A][both], res[B][both]))
 
     # transfer asymmetry: ASR of ConvNeXt->Swin vs Swin->ConvNeXt, over images both get right
     for atk in ["PGD", "MI-FGSM"]:
@@ -99,14 +113,18 @@ def main():
         for m in models:
             per_img[m] += cur[m]
     out.append(compare("all 5 corruptions (mean of 25)", *[np.mean(per_img[m], 0) for m in models]))
+    both_full = ok(A, x, y) & ok(B, x, y)
+    out.append(compare("  same start: all 5 corruptions", *[np.mean(per_img[m], 0)[both_full] for m in models]))
 
     xd = patch_drop(x, 0.75)
     out.append(compare("PatchDrop 75%", ok(A, xd, y), ok(B, xd, y)))
+    out.append(compare("  same start: PatchDrop 75%", ok(A, xd, y)[both_full], ok(B, xd, y)[both_full]))
     xs = patch_shuffle(x, 14)
     out.append(compare("patch shuffle 14x14", ok(A, xs, y), ok(B, xs, y)))
+    out.append(compare("  same start: patch shuffle 14x14", ok(A, xs, y)[both_full], ok(B, xs, y)[both_full]))
     out.append(compare("clean", ok(A, x, y), ok(B, x, y)))
 
-    with open("results/significance.json", "w") as f:
+    with open(f"{res_dir}/significance.json", "w") as f:
         json.dump({"a": A, "b": B, "n_boot": N_BOOT, "tests": out}, f, indent=2)
 
 

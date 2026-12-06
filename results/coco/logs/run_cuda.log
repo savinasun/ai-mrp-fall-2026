@@ -1,0 +1,40 @@
+[      0s] dataset=coco  device=cuda  eval images=1150  attack images=460  models=['resnet50', 'convnext_t', 'swin_t', 'vit_b16']
+[      3s] clean resnet50: 26.5%
+[      4s] clean convnext_t: 51.7%
+[      5s] clean swin_t: 58.9%
+[      7s] clean vit_b16: 57.1%
+[      8s] whitebox resnet50 FGSM eps=0.1/255: acc 1.5%
+[      9s] whitebox resnet50 FGSM eps=0.25/255: acc 0.4%
+[     10s] whitebox resnet50 FGSM eps=0.5/255: acc 0.0%
+[     10s] whitebox resnet50 FGSM eps=1/255: acc 0.0%
+[     11s] whitebox resnet50 FGSM eps=2/255: acc 0.2%
+[     15s] whitebox resnet50 PGD eps=0.1/255: acc 1.1%
+[     17s] whitebox resnet50 PGD eps=0.25/255: acc 0.0%
+[     18s] whitebox resnet50 PGD eps=0.5/255: acc 0.0%
+[     20s] whitebox resnet50 PGD eps=1/255: acc 0.0%
+[     21s] whitebox resnet50 PGD eps=2/255: acc 0.2%
+[     25s] whitebox convnext_t FGSM eps=0.1/255: acc 34.3%
+[     26s] whitebox convnext_t FGSM eps=0.25/255: acc 20.4%
+[     27s] whitebox convnext_t FGSM eps=0.5/255: acc 9.3%
+[     28s] whitebox convnext_t FGSM eps=1/255: acc 4.6%
+[     29s] whitebox convnext_t FGSM eps=2/255: acc 3.3%
+[     35s] whitebox convnext_t PGD eps=0.1/255: acc 32.6%
+[     40s] whitebox convnext_t PGD eps=0.25/255: acc 9.8%
+[     44s] whitebox convnext_t PGD eps=0.5/255: acc 0.7%
+[     46s] whitebox convnext_t PGD eps=1/255: acc 0.0%
+[     48s] whitebox convnext_t PGD eps=2/255: acc 0.0%
+[     49s] whitebox swin_t FGSM eps=0.1/255: acc 38.7%
+[     51s] whitebox swin_t FGSM eps=0.25/255: acc 27.4%
+[     52s] whitebox swin_t FGSM eps=0.5/255: acc 22.6%
+[     53s] whitebox swin_t FGSM eps=1/255: acc 18.9%
+[     54s] whitebox swin_t FGSM eps=2/255: acc 16.5%
+[     62s] whitebox swin_t PGD eps=0.1/255: acc 32.4%
+[     69s] whitebox swin_t PGD eps=0.25/255: acc 12.4%
+[     75s] whitebox swin_t PGD eps=0.5/255: acc 2.4%
+[     80s] whitebox swin_t PGD eps=1/255: acc 0.0%
+[     83s] whitebox swin_t PGD eps=2/255: acc 0.0%
+[     86s] whitebox vit_b16 FGSM eps=0.1/255: acc 52.4%
+[     89s] whitebox vit_b16 FGSM eps=0.25/255: acc 41.3%
+[     92s] whitebox vit_b16 FGSM eps=0.5/255: acc 34.3%
+[     95s] whitebox vit_b16 FGSM eps=1/255: acc 29.1%
+[     98s] whitebox vit_b16 FGSM eps=2/255: acc 27.2%

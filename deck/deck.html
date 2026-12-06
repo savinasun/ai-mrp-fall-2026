@@ -12,7 +12,7 @@
   <div class="band"></div>
   <div class="kicker">Mini Research Problem · Computer Vision × Robustness</div>
   <h1>Are Vision Transformers really more<br>robust than CNNs?</h1>
-  <div class="sub">A matched-pair study of ConvNeXt-T vs Swin-T under adversarial attacks,<br>common corruptions and occlusion on ImageNet</div>
+  <div class="sub">ConvNeXt-T vs Swin-T, matched in size and training recipe,<br>under adversarial attacks, common corruptions and occlusion</div>
   <div class="meta">
     <b>Shangwen Sun</b><br>
     Artificial Intelligence: Advanced Topics in AI &amp; ML (MSCS 2202) · Sofia University · Fall 2026<br>
@@ -23,177 +23,133 @@
 <!-- 2 · TL;DR ------------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">TL;DR</div>
-  <h1>Matched for size and recipe, the Transformer is not "more robust"</h1>
+  <h1>One question, three numbers, one answer</h1>
   <div class="tldr">
     <div class="card">
-      <div class="label">Setup</div>
-      <p><b>ConvNeXt-T</b> <span class="tag cnn">CNN</span> vs <b>Swin-T</b> <span class="tag tf">TRANSFORMER</span>: same 28M params, 4.5 GFLOPs, stages and training recipe.</p>
-      <p style="margin-top:10px">Same ImageNet images through four shifts: white-box attacks, black-box transfer, 5 common corruptions, occlusion / patch shuffle.</p>
-      <p style="margin-top:10px" class="muted">ResNet-50 and ViT-B/16 as reference points.</p>
+      <div class="label">① Question</div>
+      <p><b>With size and training recipe held fixed, is a Transformer more robust than a CNN?</b></p>
+      <p class="small" style="margin-top:14px"><b>ConvNeXt-T</b> <span class="tag cnn">CNN</span> vs <b>Swin-T</b> <span class="tag tf">TRANSFORMER</span>: same 28M params, 4.5 GFLOPs and recipe.</p>
+      <p class="small" style="margin-top:8px">Same 500 ImageNet val images under four shifts: white-box attacks, transfer attacks, corruptions, occlusion.</p>
     </div>
     <div class="card">
-      <div class="label">Matched pair · ConvNeXt-T vs Swin-T</div>
-      <div>
-      <div class="stat"><span class="big" style="color:var(--cnn)">48% vs 32%</span><p class="small">PGD-10, ε = 0.25/255: the CNN is <b>more</b> robust (p &lt; 10⁻⁵)</p></div>
-      <div class="stat"><span class="big" style="color:var(--cnn)">60% vs 56%</span><p class="small">mean of 5 corruptions × 5 severities; CNN ahead on blur, JPEG, pixelate</p></div>
-      <div class="stat"><span class="big" style="color:var(--tf)">54% vs 61%</span><p class="small">75% of patches blacked out: the Transformer is <b>more</b> robust</p></div>
-      </div>
+      <div class="label">② Evidence · ConvNeXt-T vs Swin-T</div>
+      <div class="stat"><span class="big" style="color:var(--cnn)">48% vs 32%</span><p class="small">accuracy under PGD attack (ε = 0.25/255)</p></div>
+      <div class="stat"><span class="big" style="color:var(--cnn)">60% vs 56%</span><p class="small">mean accuracy over 25 corruption settings</p></div>
+      <div class="stat"><span class="big" style="color:var(--tf)">54% vs 61%</span><p class="small">accuracy with 75% of the image blacked out</p></div>
     </div>
     <div class="card accent">
-      <div class="label">Takeaways</div>
+      <div class="label">③ Answer</div>
+      <p class="big" style="font-size:30px; margin-bottom:14px">No. It depends on the shift.</p>
       <ul class="small">
-        <li><b>Direction depends on the shift.</b> Attention loses on adversarial and texture-type shifts, wins on heavy occlusion and patch shuffle.</li>
-        <li><b>Transfer follows the recipe, not the family.</b> ConvNeXt-T → Swin-T attacks succeed 55% of the time, ConvNeXt-T → ResNet-50 only 28%.</li>
-        <li><b>ViT-B/16 is the most robust model</b> in most tests, but it has 4× the FLOPs and a different recipe, so that is not a clean architecture effect.</li>
-        <li>Pick a backbone by <b>threat model</b>, not by "CNN vs Transformer".</li>
+        <li>The <b>CNN</b> is more robust to attacks and most corruptions.</li>
+        <li>The <b>Transformer</b> is more robust to heavy occlusion.</li>
+        <li>Choose a backbone by <b>threat model</b>, not by "CNN vs Transformer".</li>
       </ul>
     </div>
   </div>
   <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>2</span></div>
 </section>
 
-<!-- 3 · Motivation --------------------------------------------------------------------- -->
+<!-- 3 · Motivation and prior work ------------------------------------------------------ -->
 <section class="slide">
-  <div class="kicker">Motivation</div>
-  <h1>Robustness is a deployment question, and the evidence is confounded</h1>
-  <div class="cols c2">
+  <div class="kicker">Motivation · Why robots care</div>
+  <h1>A robot's camera never sees a clean ImageNet photo</h1>
+  <div class="cols c-4-6" style="gap:30px; flex:none">
     <div>
-      <h3>Why it matters</h3>
-      <ul>
-        <li>A perception model in a car or robot (Lecture 08) meets <b>noise, blur, compression, occlusion</b> and, in the worst case, an <b>adversary</b> (Lecture 07).</li>
-        <li>Choosing between a CNN and a Vision Transformer backbone (Lecture 04) is one of the first design decisions in a CV stack.</li>
-        <li>A popular claim: <i>"ViTs are more robust than CNNs."</i></li>
-      </ul>
+      <h3>What the robot sees → what I test</h3>
+      <table style="font-size:13.5px">
+        <tr><th>On the robot</th><th>Test</th></tr>
+        <tr><td>Camera shakes as the arm or base moves</td><td>blur</td></tr>
+        <tr><td>Dim warehouse, cheap sensor</td><td>noise</td></tr>
+        <tr><td>Video streamed over Wi-Fi to an off-board GPU</td><td>JPEG, pixelate</td></tr>
+        <tr><td>Glare, haze, a backlit window</td><td>contrast</td></tr>
+        <tr><td>The gripper or clutter hides the object</td><td>occlusion</td></tr>
+        <tr><td>Someone deliberately fooling the robot</td><td>adversarial attacks</td></tr>
+      </table>
+      <p class="small" style="margin-top:12px"><b>One wrong label here means a dropped part or a collision</b>, not just a lower score.</p>
     </div>
     <div>
-      <h3>Why the claim is shaky</h3>
-      <ul>
-        <li>Early comparisons pitted DeiT/ViT against a <b>ResNet-50 trained with a much weaker recipe</b>, so architecture was confounded with augmentation, epochs and model size.</li>
-        <li><b>ConvNeXt</b> (Liu et al., 2022) was built to be Swin's convolutional twin: same size, FLOPs, stages and training recipe.</li>
-      </ul>
-      <div class="takeaway" style="margin-top:18px">
-        <b>Research question.</b> With size and training recipe held fixed, does replacing
-        convolution with self-attention change robustness, and in which direction for each type of shift?
-      </div>
+      <h3>The usual advice: "use a Transformer, it's more robust." Is it fair?</h3>
+      <table style="font-size:13.5px">
+        <tr><th style="width:34%">Paper</th><th>Finding</th><th style="width:22%">Fair?</th></tr>
+        <tr><td><b>Bhojanapalli+</b> ICCV'21 <a href="https://arxiv.org/abs/2103.14586">2103.14586</a></td><td>ViTs match or beat ResNets on corruptions</td><td class="muted">No: pre-training</td></tr>
+        <tr><td><b>Shao+</b> TMLR'22 <a href="https://arxiv.org/abs/2103.15670">2103.15670</a></td><td>ViTs more robust to white-box attacks</td><td class="muted">No: recipe, size</td></tr>
+        <tr><td><b>Mahmood+</b> ICCV'21 <a href="https://arxiv.org/abs/2104.02610">2104.02610</a></td><td>Attacks transfer poorly between ViTs and CNNs</td><td class="muted">Mixed</td></tr>
+        <tr><td><b>Naseer+</b> NeurIPS'21 <a href="https://arxiv.org/abs/2105.10497">2105.10497</a></td><td>ViTs far more robust to occlusion</td><td class="muted">No: DeiT vs ResNet</td></tr>
+        <tr><td><b>Paul &amp; Chen</b> AAAI'22 <a href="https://arxiv.org/abs/2105.07581">2105.07581</a></td><td>ViTs beat BiT CNNs on ImageNet-C/-R/-A</td><td class="muted">No: pre-training</td></tr>
+        <tr class="hl"><td><b>Bai+</b> NeurIPS'21 <a href="https://arxiv.org/abs/2111.05464">2111.05464</a></td><td>Same recipe: CNNs as adversarially robust</td><td class="win">Yes</td></tr>
+        <tr class="hl"><td><b>Pinto+</b> ECCV'22 <a href="https://arxiv.org/abs/2207.11347">2207.11347</a></td><td>ConvNeXt vs Swin: no clear winner</td><td class="win">Yes</td></tr>
+      </table>
     </div>
   </div>
+  <div class="takeaway" style="margin-top:18px; font-size:16.5px"><b>Research question.</b> Most evidence compares models of different size or training. With both held fixed (ConvNeXt-T vs Swin-T), does swapping convolution for self-attention make a robot's vision more robust, and against which of these failures?</div>
   <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>3</span></div>
 </section>
 
-<!-- 4 · Literature I ------------------------------------------------------------------- -->
+<!-- 4 · Setup ------------------------------------------------------------------------- -->
 <section class="slide">
-  <div class="kicker">Literature review · 1/2</div>
-  <h1>Background: two kinds of robustness and the two families</h1>
-  <div class="cols c2">
-    <div class="small">
-      <h3>Adversarial robustness (worst case)</h3>
-      <ul>
-        <li><b>Szegedy et al., 2014</b>: imperceptible perturbations flip ImageNet predictions. <a href="https://arxiv.org/abs/1312.6199">arXiv:1312.6199</a></li>
-        <li><b>Goodfellow et al., 2015</b>: linearity explanation, one-step <b>FGSM</b>. <a href="https://arxiv.org/abs/1412.6572">arXiv:1412.6572</a></li>
-        <li><b>Madry et al., 2018</b>: <b>PGD</b> as the standard first-order white-box attack, plus adversarial training. <a href="https://arxiv.org/abs/1706.06083">arXiv:1706.06083</a></li>
-        <li><b>Dong et al., 2018</b>: <b>MI-FGSM</b>; momentum makes examples transfer to unseen (black-box) models. <a href="https://arxiv.org/abs/1710.06081">arXiv:1710.06081</a></li>
-      </ul>
-      <h3 style="margin-top:14px">Natural robustness (average case)</h3>
-      <ul>
-        <li><b>Hendrycks &amp; Dietterich, 2019</b>: <b>ImageNet-C</b>, 15 corruptions × 5 severities. <a href="https://arxiv.org/abs/1903.12261">arXiv:1903.12261</a></li>
-        <li><b>Geirhos et al., 2019</b>: ImageNet CNNs are <b>texture-biased</b>, while humans are shape-biased. <a href="https://arxiv.org/abs/1811.12231">arXiv:1811.12231</a></li>
-      </ul>
-    </div>
-    <div class="small">
-      <h3>The architectures</h3>
-      <ul>
-        <li><span class="tag cnn">CNN</span> <b>ResNet</b>, He et al., 2016. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a></li>
-        <li><span class="tag tf">TRANSFORMER</span> <b>ViT</b>, Dosovitskiy et al., 2021: 16×16 patches + global self-attention. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a></li>
-        <li><span class="tag tf">TRANSFORMER</span> <b>Swin</b>, Liu et al., 2021: hierarchical stages, attention in shifted local windows. <a href="https://arxiv.org/abs/2103.14030">arXiv:2103.14030</a></li>
-        <li><span class="tag cnn">CNN</span> <b>ConvNeXt</b>, Liu et al., 2022: a ResNet "modernised" towards Swin step by step (7×7 depthwise conv, LayerNorm, GELU, Swin's training recipe). <a href="https://arxiv.org/abs/2201.03545">arXiv:2201.03545</a></li>
-      </ul>
-      <div class="takeaway" style="margin-top:14px; font-size:15.5px">
-        ConvNeXt-T and Swin-T differ mainly in the <b>token-mixing operator</b>
-        (depthwise convolution vs windowed attention). That makes them a natural controlled pair.
-      </div>
-    </div>
+  <div class="kicker">Approach · Models and tests</div>
+  <h1>One matched pair, two reference points, four tests</h1>
+  <table style="font-size:14.5px">
+    <tr><th>Model</th><th>Family</th><th>Mixes information by</th><th class="num">Params</th><th class="num">GFLOPs</th><th class="num">ImageNet top-1</th></tr>
+    <tr class="hl"><td><span class="dot" style="background:var(--cnn)"></span><b>ConvNeXt-T</b></td><td><span class="tag cnn">CNN</span></td><td>7×7 depthwise conv</td><td class="num">28.6M</td><td class="num">4.5</td><td class="num">82.5%</td></tr>
+    <tr class="hl"><td><span class="sq" style="background:var(--tf)"></span><b>Swin-T</b></td><td><span class="tag tf">TRANSFORMER</span></td><td>shifted-window attention</td><td class="num">28.3M</td><td class="num">4.5</td><td class="num">81.5%</td></tr>
+    <tr><td><span class="dot" style="background:var(--cnn2)"></span>ResNet-50 <span class="muted">(reference)</span></td><td><span class="tag cnn">CNN</span></td><td>3×3 conv</td><td class="num">25.6M</td><td class="num">4.1</td><td class="num">80.9%</td></tr>
+    <tr><td><span class="sq" style="background:var(--tf2)"></span>ViT-B/16 <span class="muted">(reference)</span></td><td><span class="tag tf">TRANSFORMER</span></td><td>global attention</td><td class="num">86.6M</td><td class="num">17.6</td><td class="num">81.1%</td></tr>
+  </table>
+  <p class="tiny" style="margin-top:6px"><b>Controls:</b> same pixels for every model (normalisation inside the model, so ε means the same) · same seeds for noise, masks and shuffles · stock torchvision checkpoints, no fine-tuning.</p>
+  <div class="cols" style="grid-template-columns:repeat(4,1fr); gap:14px; flex:none; margin-top:14px">
+    <div class="card" style="padding:12px 14px"><p class="small"><b>① White-box attacks.</b> FGSM, PGD-10 with the model's own gradients, ε 0.1–2/255.</p></div>
+    <div class="card" style="padding:12px 14px"><p class="small"><b>② Transfer attacks.</b> Craft on one model (PGD, MI-FGSM, ε = 8/255), test on the others.</p></div>
+    <div class="card" style="padding:12px 14px"><p class="small"><b>③ Corruptions.</b> 5 ImageNet-C types (noise, blur, contrast, JPEG, pixelate), severity 1–5.</p></div>
+    <div class="card" style="padding:12px 14px"><p class="small"><b>④ Occlusion.</b> Black out 10–75% of 16×16 patches, or shuffle tiles.</p></div>
   </div>
+  <div class="figwrap" style="flex:1; margin-top:10px"><img src="../figures/perturbations.png" alt="One evaluation image under each perturbation"></div>
   <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>4</span></div>
 </section>
 
-<!-- 5 · Literature II ------------------------------------------------------------------ -->
+<!-- 5 · Approach: dataset ------------------------------------------------------------- -->
 <section class="slide">
-  <div class="kicker">Literature review · 2/2</div>
-  <h1>CNN vs Transformer robustness: the evidence so far</h1>
-  <table class="small" style="font-size:14.5px">
-    <tr><th style="width:27%">Paper</th><th>Main finding</th><th style="width:21%">Comparison fair?</th></tr>
-    <tr><td><b>Bhojanapalli et al.</b>, ICCV 2021 <a href="https://arxiv.org/abs/2103.14586">2103.14586</a></td><td>With enough pre-training data, ViTs are at least as robust as ResNets to corruptions; adversarial perturbations hurt both.</td><td class="muted">Different pre-training scales</td></tr>
-    <tr><td><b>Shao et al.</b>, TMLR 2022 <a href="https://arxiv.org/abs/2103.15670">2103.15670</a></td><td>ViTs are more robust to white-box attacks, attributed to less reliance on high-frequency features.</td><td class="muted">Different recipes and sizes</td></tr>
-    <tr><td><b>Mahmood et al.</b>, ICCV 2021 <a href="https://arxiv.org/abs/2104.02610">2104.02610</a></td><td>White-box: ViTs no more robust. Adversarial examples <b>transfer poorly between ViTs and CNNs</b>.</td><td class="muted">Mixed</td></tr>
-    <tr><td><b>Naseer et al.</b>, NeurIPS 2021 <a href="https://arxiv.org/abs/2105.10497">2105.10497</a></td><td>ViTs are far more robust to <b>occlusion</b> (PatchDrop) and patch shuffling, and less texture-biased.</td><td class="muted">DeiT vs ResNet / BiT</td></tr>
-    <tr><td><b>Paul &amp; Chen</b>, AAAI 2022 <a href="https://arxiv.org/abs/2105.07581">2105.07581</a></td><td>ViTs beat BiT CNNs on ImageNet-C / -R / -A and other shifts.</td><td class="muted">Different architectures and pre-training</td></tr>
-    <tr class="hl"><td><b>Bai et al.</b>, NeurIPS 2021 <a href="https://arxiv.org/abs/2111.05464">2111.05464</a></td><td>With <b>the same training recipe</b>, CNNs are as adversarially robust as Transformers; Transformers still generalise better out of distribution.</td><td class="win">Matched recipe</td></tr>
-    <tr class="hl"><td><b>Pinto et al.</b>, ECCV 2022 <a href="https://arxiv.org/abs/2207.11347">2207.11347</a></td><td>Comparing like with like (incl. ConvNeXt vs Swin), there is no clear winner in robustness or calibration.</td><td class="win">Matched models</td></tr>
-  </table>
-  <p class="small" style="margin-top:14px"><b>Gap this MRP addresses:</b> one small, fully reproducible pipeline that runs <b>four</b> shift types (white-box, transfer, corruptions, occlusion) on the same images, using the exact off-the-shelf checkpoints a practitioner would download.</p>
+  <div class="kicker">Approach · Dataset</div>
+  <h1>All results come from one dataset: Imagenette val</h1>
+  <div class="dsgrid">
+    <div><img src="../figures/dataset/n01440764.jpg" alt="tench"><div class="dslabel">tench<br><span class="muted">class 0</span></div></div>
+    <div><img src="../figures/dataset/n02102040.jpg" alt="English springer"><div class="dslabel">English springer<br><span class="muted">class 217</span></div></div>
+    <div><img src="../figures/dataset/n02979186.jpg" alt="cassette player"><div class="dslabel">cassette player<br><span class="muted">class 482</span></div></div>
+    <div><img src="../figures/dataset/n03000684.jpg" alt="chain saw"><div class="dslabel">chain saw<br><span class="muted">class 491</span></div></div>
+    <div><img src="../figures/dataset/n03028079.jpg" alt="church"><div class="dslabel">church<br><span class="muted">class 497</span></div></div>
+    <div><img src="../figures/dataset/n03394916.jpg" alt="French horn"><div class="dslabel">French horn<br><span class="muted">class 566</span></div></div>
+    <div><img src="../figures/dataset/n03417042.jpg" alt="garbage truck"><div class="dslabel">garbage truck<br><span class="muted">class 569</span></div></div>
+    <div><img src="../figures/dataset/n03425413.jpg" alt="gas pump"><div class="dslabel">gas pump<br><span class="muted">class 571</span></div></div>
+    <div><img src="../figures/dataset/n03445777.jpg" alt="golf ball"><div class="dslabel">golf ball<br><span class="muted">class 574</span></div></div>
+    <div><img src="../figures/dataset/n03888257.jpg" alt="parachute"><div class="dslabel">parachute<br><span class="muted">class 701</span></div></div>
+  </div>
+  <div class="cols c2" style="gap:30px; margin-top:18px">
+    <div class="small">
+      <h3>What it is</h3>
+      <ul>
+        <li><a href="https://github.com/fastai/imagenette">Imagenette</a> (fast.ai): 10 ImageNet-1k classes. Its val split (3,925 images) comes from ImageNet val, so <b>no model saw these images in training</b>.</li>
+        <li>Seeded, class-balanced draw: <b>500 images</b> (50/class); the first <b>200</b> (20/class) for attacks.</li>
+        <li>Scored as <b>1000-way</b> ImageNet classification.</li>
+      </ul>
+    </div>
+    <div class="small">
+      <h3>Images per test</h3>
+      <table style="font-size:14.5px">
+        <tr><th>Test</th><th class="num">Images</th></tr>
+        <tr><td>Clean, corruptions, occlusion</td><td class="num">500</td></tr>
+        <tr><td>White-box and transfer attacks</td><td class="num">200</td></tr>
+      </table>
+      <p class="tiny" style="margin-top:10px">Why not all 50k ImageNet val images? Attacks were the compute budget. Paired tests on the same images are enough to detect the larger gaps.</p>
+    </div>
+  </div>
   <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>5</span></div>
 </section>
 
-<!-- 6 · Approach: models & data -------------------------------------------------------- -->
-<section class="slide">
-  <div class="kicker">Approach · 1/2 · Models and data</div>
-  <h1>One matched pair, two reference points, identical inputs</h1>
-  <table style="font-size:15.5px; margin-bottom:16px">
-    <tr><th>Model</th><th>Family</th><th>Token mixing</th><th class="num">Params</th><th class="num">GFLOPs</th><th class="num">ImageNet top-1</th><th>torchvision weights</th></tr>
-    <tr class="hl"><td><span class="dot" style="background:var(--cnn)"></span><b>ConvNeXt-T</b></td><td><span class="tag cnn">CNN</span></td><td>7×7 depthwise conv</td><td class="num">28.6M</td><td class="num">4.5</td><td class="num">82.5%</td><td><code>IMAGENET1K_V1</code></td></tr>
-    <tr class="hl"><td><span class="sq" style="background:var(--tf)"></span><b>Swin-T</b></td><td><span class="tag tf">TRANSFORMER</span></td><td>shifted-window attention</td><td class="num">28.3M</td><td class="num">4.5</td><td class="num">81.5%</td><td><code>IMAGENET1K_V1</code></td></tr>
-    <tr><td><span class="dot" style="background:var(--cnn2)"></span>ResNet-50</td><td><span class="tag cnn">CNN</span></td><td>3×3 conv</td><td class="num">25.6M</td><td class="num">4.1</td><td class="num">80.9%</td><td><code>IMAGENET1K_V2</code></td></tr>
-    <tr><td><span class="sq" style="background:var(--tf2)"></span>ViT-B/16</td><td><span class="tag tf">TRANSFORMER</span></td><td>global attention</td><td class="num">86.6M</td><td class="num">17.6</td><td class="num">81.1%</td><td><code>IMAGENET1K_V1</code></td></tr>
-  </table>
-  <div class="cols c2" style="gap:28px">
-    <div class="small">
-      <h3>Data</h3>
-      <ul>
-        <li><a href="https://github.com/fastai/imagenette">Imagenette</a> validation split: 10 ImageNet classes, images from the ImageNet <b>val</b> set, so no model saw them in training.</li>
-        <li>Class-balanced, seeded subset: <b>500 images</b> (50/class) for corruptions and occlusion, and the first <b>200</b> (20/class) for the costlier attacks.</li>
-        <li>Prediction counts as correct only if the <b>1000-way</b> argmax is the true ImageNet class.</li>
-      </ul>
-    </div>
-    <div class="small">
-      <h3>Controls</h3>
-      <ul>
-        <li>All models get the <b>same pixels</b>: resize 256 → center crop 224, values in [0,1].</li>
-        <li>Normalisation sits <b>inside</b> each model, so ε is in pixel units for every model.</li>
-        <li>Fixed seeds: every model sees the <b>same</b> noise, masks and shuffles.</li>
-        <li>Off-the-shelf checkpoints, no fine-tuning: the setting a practitioner actually deploys.</li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>6</span></div>
-</section>
-
-<!-- 7 · Approach: tests ------------------------------------------------------------------ -->
-<section class="slide">
-  <div class="kicker">Approach · 2/2 · Four robustness tests</div>
-  <h1>Worst case to average case: four kinds of shift</h1>
-  <div class="cols c2" style="gap:26px; flex:none">
-    <div class="small">
-      <h2>① White-box attacks <span class="muted" style="font-weight:400">(Lecture 07)</span></h2>
-      <p>Untargeted L∞ attacks with the model's own gradients, ε ∈ {0.1 … 2}/255.<br>
-      <b>FGSM</b>: x' = x + ε·sign(∇ₓL) &nbsp;·&nbsp; <b>PGD-10</b>: random start, 10 projected steps of 2.5ε/10.</p>
-      <h2 style="margin-top:12px">② Black-box transfer</h2>
-      <p>Craft on a <i>source</i> model (PGD-10 or MI-FGSM-10, ε = 8/255), feed to every <i>target</i> model. Metric: attack success rate (ASR) = share of target-correct images that flip.</p>
-    </div>
-    <div class="small">
-      <h2>③ Common corruptions</h2>
-      <p>Five <a href="https://github.com/hendrycks/robustness">ImageNet-C</a> types re-implemented with the original severity constants: Gaussian noise, Gaussian blur, contrast, JPEG, pixelate; severity 1–5.</p>
-      <h2 style="margin-top:12px">④ Occlusion and structure</h2>
-      <p>After <a href="https://arxiv.org/abs/2105.10497">Naseer et al.</a>: <b>PatchDrop</b> blacks out a random 10–75% of 16×16 patches; <b>patch shuffle</b> permutes 2×2 … 14×14 tiles, keeping texture but destroying shape.</p>
-    </div>
-  </div>
-  <div class="figwrap" style="flex:1; margin-top:12px"><img src="../figures/perturbations.png" alt="One evaluation image under each perturbation"></div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>7</span></div>
-</section>
-
-<!-- 8 · Results: white-box --------------------------------------------------------------- -->
+<!-- 6 · Results: white-box --------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Results · 1/5 · White-box attacks</div>
-  <h1>Under white-box attack, Swin-T breaks first, not ConvNeXt-T</h1>
+  <h1>Under attack, Swin-T breaks before ConvNeXt-T</h1>
   <div class="cols c-7-3">
     <div style="display:flex; flex-direction:column; gap:10px; min-height:0">
       <img src="../figures/whitebox.png" style="height:262px; align-self:flex-start" alt="Accuracy vs epsilon under FGSM and PGD for the four models">
@@ -201,187 +157,146 @@
     </div>
     <div class="small">
       <ul>
-        <li>At every ε, Swin-T is <b>below</b> ConvNeXt-T: PGD ε = 0.25/255 gives <b>48.0% vs 31.5%</b>, ε = 0.5/255 gives <b>23.0% vs 13.0%</b>.</li>
-        <li>Clean accuracy on these 200 images is equal (82.5% vs 83.0%), so the gap is not a head start.</li>
-        <li>Every standard model is fooled by an <b>invisible</b> ε = 1–2/255 under PGD.</li>
-        <li>ViT-B/16 holds out longest, but it is a bigger model with 4× the compute.</li>
+        <li>PGD, ε = 0.25/255: <b>48% vs 32%</b>. Swin-T stays lower until both reach 0.</li>
+        <li>Clean accuracy on these images is equal (83% vs 83%), so the gap comes from the attack.</li>
+        <li>All four models fail at an invisible ε = 2/255.</li>
       </ul>
-      <div class="takeaway" style="margin-top:12px">With size and recipe matched, <b>self-attention does not buy adversarial robustness</b>; it costs some.</div>
+      <div class="takeaway" style="margin-top:14px">Self-attention does <b>not</b> buy adversarial robustness here; it costs some.</div>
     </div>
   </div>
-  <div class="caption">Bottom: PGD at ε = 1/255 crafted on ConvNeXt-T fools it, while Swin-T (black-box) is not fooled. n = 200 images (20/class). PGD: 10 steps, random start, step 2.5ε/10. Accuracy is 1000-way top-1.</div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>8</span></div>
+  <div class="caption">n = 200. Bottom: a PGD attack (ε = 1/255) that fools ConvNeXt-T; the change is invisible.</div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>6</span></div>
 </section>
 
-<!-- 9 · Results: transfer ----------------------------------------------------------------- -->
+<!-- 7 · Results: transfer ----------------------------------------------------------------- -->
 <section class="slide">
-  <div class="kicker">Results · 2/5 · Black-box transfer</div>
-  <h1>Attacks transfer along the training recipe, not the CNN / Transformer line</h1>
+  <div class="kicker">Results · 2/5 · Transfer attacks</div>
+  <h1>Attacks transfer along the training recipe, not the architecture family</h1>
   <div class="cols c-6-4" style="gap:28px">
     <div class="figwrap"><img src="../figures/transfer.png" alt="Transfer attack success rate heatmaps, source by target"></div>
     <div class="small">
       <ul>
-        <li>The strongest cross-model transfer is <b>across families</b>: ConvNeXt-T → Swin-T, 55% (PGD) and 69% (MI-FGSM). Two models trained with the same recipe share weak spots.</li>
-        <li>It is <b>asymmetric</b>: Swin-T → ConvNeXt-T only 24% / 47% (paired McNemar, p ≈ 10⁻¹²).</li>
-        <li><b>ViT-B/16 is almost immune</b> to transfers (4–15%), in line with Mahmood et al.</li>
-        <li>MI-FGSM transfers better than PGD everywhere, as Dong et al. predict.</li>
+        <li>Strongest transfer crosses families: <b>ConvNeXt-T → Swin-T, 55%</b> (69% with MI-FGSM). Same recipe, shared weak spots.</li>
+        <li>It is one-way: Swin-T → ConvNeXt-T only <b>24%</b> (p ≈ 10⁻¹²).</li>
+        <li><b>ViT-B/16 is nearly immune</b> to transferred attacks (4–15%).</li>
       </ul>
     </div>
   </div>
-  <div class="caption">ASR = share of images the target classifies correctly that the attack flips. ε = 8/255, 10 steps, n = 200. Diagonal = white-box.</div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>9</span></div>
+  <div class="caption">Attack success rate = share of correctly classified images that the attack flips. ε = 8/255, n = 200. Diagonal = white-box.</div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>7</span></div>
 </section>
 
-<!-- 10 · Results: corruptions ------------------------------------------------------------- -->
+<!-- 8 · Results: corruptions ------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Results · 3/5 · Common corruptions</div>
-  <h1>Corruptions: ConvNeXt-T wins 3 of 5 types, Swin-T only contrast</h1>
+  <h1>Corruptions: ConvNeXt-T wins 3 of 5, Swin-T wins only contrast</h1>
   <div class="figwrap" style="flex:none"><img src="../figures/corruptions.png" alt="Accuracy vs severity for five corruptions" style="max-height:250px"></div>
-  <table class="small" style="font-size:14.5px; margin-top:10px">
-    <tr><th>Mean over severities 1–5</th><th class="num">Noise</th><th class="num">Blur</th><th class="num">Contrast</th><th class="num">JPEG</th><th class="num">Pixelate</th><th class="num">All 25</th><th class="num">Rel. to clean</th></tr>
-    <tr><td><span class="dot" style="background:var(--cnn2)"></span>ResNet-50</td><td class="num">48.4%</td><td class="num">54.1%</td><td class="num">83.0%</td><td class="num">68.0%</td><td class="num">38.8%</td><td class="num">58.5%</td><td class="num">69.1%</td></tr>
-    <tr class="hl"><td><span class="dot" style="background:var(--cnn)"></span><b>ConvNeXt-T</b></td><td class="num">59.5%</td><td class="num win">53.1%</td><td class="num">74.1%</td><td class="num win">72.4%</td><td class="num win">42.1%</td><td class="num win">60.2%</td><td class="num win">70.9%</td></tr>
-    <tr class="hl"><td><span class="sq" style="background:var(--tf)"></span><b>Swin-T</b></td><td class="num">59.3%</td><td class="num">46.4%</td><td class="num win">77.9%</td><td class="num">63.2%</td><td class="num">32.3%</td><td class="num">55.8%</td><td class="num">67.6%</td></tr>
-    <tr><td><span class="sq" style="background:var(--tf2)"></span>ViT-B/16</td><td class="num">72.5%</td><td class="num">63.0%</td><td class="num">73.4%</td><td class="num">76.5%</td><td class="num">71.8%</td><td class="num">71.4%</td><td class="num">79.9%</td></tr>
+  <table style="font-size:14.5px; margin-top:10px">
+    <tr><th>Mean over severities 1–5</th><th class="num">Noise</th><th class="num">Blur</th><th class="num">Contrast</th><th class="num">JPEG</th><th class="num">Pixelate</th><th class="num">All</th></tr>
+    <tr><td><span class="dot" style="background:var(--cnn2)"></span>ResNet-50</td><td class="num">48.4%</td><td class="num">54.1%</td><td class="num">83.0%</td><td class="num">68.0%</td><td class="num">38.8%</td><td class="num">58.5%</td></tr>
+    <tr class="hl"><td><span class="dot" style="background:var(--cnn)"></span><b>ConvNeXt-T</b></td><td class="num">59.5%</td><td class="num win">53.1%</td><td class="num">74.1%</td><td class="num win">72.4%</td><td class="num win">42.1%</td><td class="num win">60.2%</td></tr>
+    <tr class="hl"><td><span class="sq" style="background:var(--tf)"></span><b>Swin-T</b></td><td class="num">59.3%</td><td class="num">46.4%</td><td class="num win">77.9%</td><td class="num">63.2%</td><td class="num">32.3%</td><td class="num">55.8%</td></tr>
+    <tr><td><span class="sq" style="background:var(--tf2)"></span>ViT-B/16</td><td class="num">72.5%</td><td class="num">63.0%</td><td class="num">73.4%</td><td class="num">76.5%</td><td class="num">71.8%</td><td class="num">71.4%</td></tr>
   </table>
-  <p class="small" style="margin-top:10px">Green = significant win within the matched pair (paired bootstrap 95% CI excludes 0). Noise is a tie (+0.2 pp, CI [−1.8, +2.3]). ViT-B/16 is the most robust model overall but <b>collapses on severe contrast</b> (36% at s5).</p>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>10</span></div>
+  <p class="small" style="margin-top:10px">Green = significant win within the matched pair. Noise is a tie. ViT-B/16 is best overall but collapses at severe contrast.</p>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>8</span></div>
 </section>
 
-<!-- 11 · Results: occlusion --------------------------------------------------------------- -->
+<!-- 9 · Results: occlusion --------------------------------------------------------------- -->
 <section class="slide">
-  <div class="kicker">Results · 4/5 · Occlusion and structure</div>
-  <h1>Where attention helps: heavy occlusion and scrambled layouts</h1>
+  <div class="kicker">Results · 4/5 · Occlusion</div>
+  <h1>Where attention helps: heavy occlusion</h1>
   <div class="cols c-7-3">
     <div class="figwrap"><img src="../figures/occlusion.png" alt="Accuracy under PatchDrop and patch shuffle"></div>
     <div class="small">
       <ul>
-        <li>Up to 50% PatchDrop all modern models hold up equally (~75%).</li>
-        <li>At <b>75% dropped</b>, Swin-T keeps <b>61.4%</b> vs 53.6% for ConvNeXt-T and ViT-B/16 (−7.8 pp, p &lt; 10⁻⁴).</li>
-        <li>Shuffling 14×14 tiles: Swin-T 35.4% vs ConvNeXt-T 31.4% (p = 0.045). <b>ResNet-50 collapses</b> to 15.6%.</li>
-        <li>This is the effect Naseer et al. reported for DeiT vs ResNet, but in the matched pair it is <b>much smaller</b>: most of the gap to ResNet-50 is explained by the modern recipe, which ConvNeXt-T shares.</li>
+        <li>Up to 50% blacked out, the modern models tie (~75%).</li>
+        <li>At <b>75% blacked out</b>: Swin-T <b>61%</b> vs ConvNeXt-T 54% (p &lt; 10⁻⁴).</li>
+        <li>Tiles shuffled: Swin-T slightly ahead (35% vs 31%); ResNet-50 collapses to 16%.</li>
       </ul>
+      <div class="takeaway" style="margin-top:14px">Naseer et al.'s effect is real but <b>small</b> in a fair pair: the modern recipe closes most of the gap.</div>
     </div>
   </div>
-  <div class="caption">n = 500. PatchDrop masks 16×16 cells (aligned with ViT-B/16's tokens); shuffle permutes a g×g grid of tiles. Same masks and permutations for every model.</div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>11</span></div>
+  <div class="caption">n = 500. Same masks and shuffles for every model.</div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>9</span></div>
 </section>
 
-<!-- 12 · Results: scorecard --------------------------------------------------------------- -->
+<!-- 10 · Results: scorecard --------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Results · 5/5 · Is it noise?</div>
-  <h1>Matched-pair scorecard with paired significance tests</h1>
+  <h1>The main gaps are statistically significant</h1>
   <table style="font-size:15px">
-    <tr><th>Test</th><th class="num">n</th><th class="num">ConvNeXt-T</th><th class="num">Swin-T</th><th class="num">Δ (CNN − TF)</th><th class="num">95% CI</th><th class="num">McNemar p</th><th>More robust</th></tr>
-    <tr><td>Clean</td><td class="num">500</td><td class="num">85.0%</td><td class="num">82.6%</td><td class="num">+2.4</td><td class="num">[+0.4, +4.6]</td><td class="num">0.05</td><td class="muted">(borderline)</td></tr>
+    <tr><th>Test</th><th class="num">n</th><th class="num">ConvNeXt-T</th><th class="num">Swin-T</th><th class="num">Δ (pp)</th><th class="num">95% CI</th><th class="num">p</th><th>More robust</th></tr>
+    <tr><td>Clean</td><td class="num">500</td><td class="num">85.0%</td><td class="num">82.6%</td><td class="num">+2.4</td><td class="num">[+0.4, +4.6]</td><td class="num">0.05</td><td class="muted">borderline</td></tr>
     <tr><td>FGSM, ε = 0.5/255</td><td class="num">200</td><td class="num">49.0%</td><td class="num">40.0%</td><td class="num">+9.0</td><td class="num">[+4.0, +14.5]</td><td class="num">0.001</td><td><span class="tag cnn">CNN</span></td></tr>
     <tr><td>PGD-10, ε = 0.25/255</td><td class="num">200</td><td class="num">48.0%</td><td class="num">31.5%</td><td class="num">+16.5</td><td class="num">[+10.0, +23.0]</td><td class="num">1e-6</td><td><span class="tag cnn">CNN</span></td></tr>
     <tr><td>PGD-10, ε = 0.5/255</td><td class="num">200</td><td class="num">23.0%</td><td class="num">13.0%</td><td class="num">+10.0</td><td class="num">[+4.5, +15.5]</td><td class="num">8e-4</td><td><span class="tag cnn">CNN</span></td></tr>
-    <tr><td>Corruptions, all 25 (mean)</td><td class="num">500</td><td class="num">60.2%</td><td class="num">55.8%</td><td class="num">+4.4</td><td class="num">[+3.3, +5.6]</td><td class="num">n/a</td><td><span class="tag cnn">CNN</span></td></tr>
+    <tr><td>Corruptions, all 25</td><td class="num">500</td><td class="num">60.2%</td><td class="num">55.8%</td><td class="num">+4.4</td><td class="num">[+3.3, +5.6]</td><td class="num">n/a</td><td><span class="tag cnn">CNN</span></td></tr>
     <tr><td>&nbsp;&nbsp;· contrast only</td><td class="num">500</td><td class="num">74.1%</td><td class="num">77.9%</td><td class="num">−3.8</td><td class="num">[−6.0, −1.4]</td><td class="num">n/a</td><td><span class="tag tf">TRANSFORMER</span></td></tr>
     <tr><td>PatchDrop 75%</td><td class="num">500</td><td class="num">53.6%</td><td class="num">61.4%</td><td class="num">−7.8</td><td class="num">[−11.6, −4.2]</td><td class="num">7e-5</td><td><span class="tag tf">TRANSFORMER</span></td></tr>
     <tr><td>Patch shuffle 14×14</td><td class="num">500</td><td class="num">31.4%</td><td class="num">35.4%</td><td class="num">−4.0</td><td class="num">[−7.8, −0.4]</td><td class="num">0.045</td><td><span class="tag tf">TRANSFORMER</span> <span class="muted">(weak)</span></td></tr>
   </table>
-  <p class="small" style="margin-top:14px">Both models see the <b>same images</b>, so tests are paired: exact McNemar on discordant images, and a paired bootstrap (10k resamples of images) for the CI. Corruption rows average 5 or 25 conditions per image, so only the bootstrap applies. Code: <code>src/significance.py</code>; it reproduces the numbers in <code>results/*.json</code> exactly.</p>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>12</span></div>
+  <p class="small" style="margin-top:14px">Both models see the same images, so the tests are paired: exact McNemar test for p, paired bootstrap (10k resamples) for the CI. Code: <code>src/significance.py</code>.</p>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>10</span></div>
 </section>
 
-<!-- 13 · Discussion ----------------------------------------------------------------------- -->
+<!-- 11 · Discussion ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Discussion</div>
-  <h1>What the results say, and what they cannot say</h1>
+  <h1>How this fits the literature, and its limits</h1>
   <div class="cols c2">
-    <div class="small">
+    <div>
       <h3>Relation to the literature</h3>
       <ul>
-        <li><b>Agrees with Bai et al. and Pinto et al.:</b> once the recipe is matched, the "Transformers are more robust" story falls apart for adversarial and corruption robustness.</li>
-        <li><b>Contradicts Shao et al.</b> for the matched pair: Swin-T is less adversarially robust than ConvNeXt-T. Their ViT advantage reappears only for ViT-B/16, which also differs in size and recipe.</li>
-        <li><b>Agrees with Naseer et al.</b> on occlusion, but the effect is a few points, not tens: the modern recipe does most of the work.</li>
-        <li><b>Agrees with Mahmood et al.:</b> ViT-B/16 barely shares adversarial directions with any other model.</li>
+        <li><b>Agrees with Bai et al. and Pinto et al.:</b> with the recipe matched, "Transformers are more robust" does not hold.</li>
+        <li><b>Contradicts Shao et al.</b> for the matched pair: Swin-T is <i>less</i> adversarially robust.</li>
+        <li><b>Agrees with Naseer et al.</b> on occlusion, but the effect is a few points, not tens.</li>
+        <li><b>Agrees with Mahmood et al.:</b> attacks barely transfer to ViT-B/16.</li>
       </ul>
     </div>
-    <div class="small">
+    <div>
       <h3>Limitations</h3>
       <ul>
-        <li><b>One matched pair</b>, tiny size only. Larger ConvNeXt / Swin variants may differ.</li>
-        <li><b>Small, easy subset:</b> 10 Imagenette classes, 200 / 500 images. CIs are ±4–7 pp, so only the larger gaps are conclusive (see scorecard).</li>
-        <li><b>Standard training only.</b> With adversarial training, Bai et al. find the CNN–Transformer gap closes.</li>
-        <li><b>Attack strength:</b> PGD-10 without AutoAttack. ViT-B/16's lead could shrink under stronger attacks; the ConvNeXt-T vs Swin-T ordering is consistent across FGSM and PGD.</li>
-        <li><b>5 of 15</b> ImageNet-C corruptions, re-implemented on 224 px crops, so absolute numbers are not comparable with published mCE.</li>
+        <li><b>One small pair:</b> larger ConvNeXt / Swin models may differ.</li>
+        <li><b>Small, easy data:</b> 10 classes, 200 / 500 images; only the larger gaps are conclusive.</li>
+        <li><b>No adversarial training:</b> Bai et al. find it closes the gap.</li>
+        <li><b>Moderate attacks and corruptions:</b> PGD-10 (no AutoAttack), 5 of 15 ImageNet-C types.</li>
       </ul>
     </div>
   </div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>13</span></div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>11</span></div>
 </section>
 
-<!-- 14 · Conclusion ----------------------------------------------------------------------- -->
+<!-- 12 · Conclusion ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">Conclusion</div>
-  <h1>Answer: robustness depends on the shift, not on "CNN vs Transformer"</h1>
+  <h1>Robustness depends on the shift, not on "CNN vs Transformer"</h1>
   <div class="cols c3" style="flex:none; margin-bottom:24px">
     <div class="card">
       <h2 style="color:var(--cnn)">ConvNeXt-T wins</h2>
-      <p>White-box FGSM / PGD (+9 to +17 pp), blur, JPEG, pixelate. Its attacks also transfer to Swin-T far better than the reverse.</p>
+      <p>White-box attacks (+9 to +17 pp), blur, JPEG, pixelate.</p>
     </div>
     <div class="card">
       <h2 style="color:var(--tf)">Swin-T wins</h2>
-      <p>Heavy occlusion (+8 pp at 75% PatchDrop), patch shuffle (small), low contrast.</p>
+      <p>Heavy occlusion (+8 pp), low contrast, shuffled tiles (small).</p>
     </div>
     <div class="card">
       <h2>Tie</h2>
-      <p>Gaussian noise, light occlusion; clean accuracy is within 2.4 pp. ViT-B/16 beats both on most tests, but at 4× the compute.</p>
+      <p>Gaussian noise, light occlusion. Clean accuracy within 2.4 pp.</p>
     </div>
   </div>
   <div class="takeaway">
-    <b>For practitioners:</b> "use a Transformer, it's more robust" is not a safe rule. Choose the backbone by the
-    expected threat model (compression, blur and adversarial noise favour the modern CNN; heavy occlusion favours
-    windowed attention) and remember that scale and training recipe moved the numbers more than the operator did.
+    <b>For practitioners:</b> "use a Transformer, it's more robust" is not a safe rule. Pick the backbone by the expected
+    threat. Scale and training recipe moved the numbers more than the architecture did.
   </div>
-  <p class="small" style="margin-top:18px"><b>Next steps:</b> larger matched pairs (ConvNeXt-B vs Swin-B), AutoAttack,
-    full ImageNet-C and ImageNet-R / -Sketch, and adversarially trained checkpoints.</p>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>14</span></div>
+  <p class="small" style="margin-top:18px"><b>Next steps:</b> larger matched pairs, AutoAttack, full ImageNet-C, adversarially trained models.</p>
+  <div class="card" style="margin-top:22px; flex:none">
+    <p class="small"><b>Code:</b> <a href="https://github.com/savinasun/ai-mrp-fall-2026">github.com/savinasun/ai-mrp-fall-2026</a>. One command per step (<code>run_experiments.py</code> → <code>make_figures.py</code> → <code>build_pdf.sh</code>); the full pipeline runs in <b>under 4 minutes</b> on one RTX 5080 GPU.</p>
+  </div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>12</span></div>
 </section>
 
-<!-- Code ---------------------------------------------------------------------------------->
-<section class="slide">
-  <div class="kicker">Code &amp; reproducibility</div>
-  <h1>Code: <a href="https://github.com/savinasun/ai-mrp-fall-2026" style="border:0">github.com/savinasun/ai-mrp-fall-2026</a></h1>
-  <div class="cols c-6-4">
-    <div>
-      <table style="font-size:15px">
-        <tr><th>File</th><th>What it does</th></tr>
-        <tr><td><code>src/data.py</code></td><td>Imagenette val subset → ImageNet labels, shared 224×224 crop</td></tr>
-        <tr><td><code>src/models.py</code></td><td>The 4 torchvision checkpoints, normalisation inside the model</td></tr>
-        <tr><td><code>src/attacks.py</code></td><td>FGSM / PGD / MI-FGSM (adapted from my MNIST attack homework)</td></tr>
-        <tr><td><code>src/corruptions.py</code></td><td>ImageNet-C style corruptions, PatchDrop, patch shuffle</td></tr>
-        <tr><td><code>src/run_experiments.py</code></td><td>All 5 stages → <code>results/*.json</code></td></tr>
-        <tr><td><code>src/significance.py</code></td><td>Paired McNemar + bootstrap tests for ConvNeXt-T vs Swin-T</td></tr>
-        <tr><td><code>src/make_figures.py</code></td><td>Figures and summary tables used in this deck</td></tr>
-        <tr><td><code>deck/</code></td><td>This deck (HTML → PDF via headless Chrome)</td></tr>
-      </table>
-    </div>
-    <div>
-      <h3>Reproduce</h3>
-<pre class="mono" style="display:block; font-size:13.5px; line-height:1.6; padding:14px 16px; white-space:pre">pip install -r requirements.txt
-# data: Imagenette val, 320px (~340 MB download)
-url=https://s3.amazonaws.com/fast-ai-imageclas
-mkdir -p data
-curl -L $url/imagenette2-320.tgz | tar -xz -C data
-python src/run_experiments.py   # writes results/
-python src/make_figures.py      # writes figures/
-deck/build_pdf.sh               # writes the PDF</pre>
-      <p class="small" style="margin-top:10px">All five stages run in <b>under 4 minutes</b> on one NVIDIA RTX 5080 (CUDA). On Apple MPS the same run takes several hours.</p>
-      <p class="small" style="margin-top:6px">Links used: <a href="https://github.com/fastai/imagenette">Imagenette</a> ·
-        <a href="https://pytorch.org/vision/stable/models.html">torchvision model zoo</a> ·
-        <a href="https://github.com/hendrycks/robustness">ImageNet-C code</a> ·
-        <a href="https://github.com/facebookresearch/ConvNeXt">ConvNeXt</a> ·
-        <a href="https://github.com/microsoft/Swin-Transformer">Swin</a></p>
-    </div>
-  </div>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>15</span></div>
-</section>
-
-<!-- References ------------------------------------------------------------------------- -->
+<!-- 13 · References ----------------------------------------------------------------------- -->
 <section class="slide">
   <div class="kicker">References</div>
   <h1>References and links</h1>
@@ -407,7 +322,7 @@ deck/build_pdf.sh               # writes the PDF</pre>
     <li>Models: torchvision pretrained weights. <a href="https://pytorch.org/vision/stable/models.html">pytorch.org/vision/stable/models.html</a></li>
     <li>ImageNet-C reference code. <a href="https://github.com/hendrycks/robustness">github.com/hendrycks/robustness</a></li>
   </ol>
-  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>16</span></div>
+  <div class="footer"><span>Shangwen Sun · CNN vs ViT robustness · MRP</span><span>13</span></div>
 </section>
 
 </body>
